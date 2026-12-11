@@ -3,6 +3,7 @@
 import { parseAnswer } from "/answer.js";
 import { fitHistory, MAX_CHARS } from "/limits.js";
 import { readVisual } from "/visuals.js";
+import { baseSkill, careerSpans, usedIn } from "/queries.js";
 
 const $ = (id) => document.getElementById(id);
 const thread = $("thread");
@@ -261,18 +262,6 @@ function renderAnswer(node, text, done = true) {
   return clean;
 }
 
-// Where a skill was used, looked up in the per-engagement tool lists.
-const base = (t) => t.replace(/\s*\(.*\)$/, "");
-const key = (t) => base(t).toLowerCase();
-const ALIAS = { elasticsearch: ["elk"], spring: ["spring boot", "spring cloud"], angular: ["angularjs"] };
-function usedIn(skill) {
-  const want = [key(skill), ...(ALIAS[key(skill)] || [])];
-  const has = (tools) => (tools || []).some((t) => want.includes(key(t)));
-  const out = [];
-  for (const s of profile.stacks) if (has(s.tools)) out.push({ title: s.where, when: s.when, what: s.what });
-  for (const p of profile.projects) if (has(p.tools)) out.push({ title: `${p.name} (side project)`, when: p.when, what: p.tag });
-  return out;
-}
 // ---------- answers that need no AI ----------
 const LOCAL = {
   why: {
@@ -292,9 +281,8 @@ const LOCAL = {
     q: "Walk me through his experience.",
     render(n) {
       const jobs = [];
-      const yr = (t) => Number((t.match(/\d{4}/) || [])[0]);
       const chart = VIZ.spans(
-        readVisual({ type: "spans", items: profile.experience.map((j) => { const [a, z] = j.period.split("–"); return { label: j.org, note: j.client, from: yr(a), to: yr(z) || null }; }) }),
+        readVisual({ type: "spans", items: careerSpans(profile) }),
         (i) => jobs[i].scrollIntoView({ block: "start", behavior: "smooth" }),
       );
       const wrap = el("div", "viz");
@@ -353,21 +341,21 @@ const LOCAL = {
           for (const f of found) {
             const r = el("div", "tl-item");
             r.append(el("div", "when", f.when), el("h3", "", f.title), el("p", "", f.what));
-            tl.append(tap(r, `How did he use ${base(skill)} at ${f.title}?`));
+            tl.append(tap(r, `How did he use ${baseSkill(skill)} at ${f.title}?`));
           }
           detail.append(tl);
         } else detail.append(el("p", "", "Listed on his resume as something he knows and practises, without a single project named."));
-        const more = el("button", "askmore", `How did he use ${base(skill)}? →`);
+        const more = el("button", "askmore", `How did he use ${baseSkill(skill)}? →`);
         more.type = "button";
         const slot = el("div", "story");
         slot.hidden = true;
-        slot.dataset.topic = base(skill);
-        more.onclick = () => askInto(slot, `Where and how has he used ${base(skill)}?`);
+        slot.dataset.topic = baseSkill(skill);
+        more.onclick = () => askInto(slot, `Where and how has he used ${baseSkill(skill)}?`);
         detail.append(more, slot);
         detail.scrollIntoView({ block: "nearest", behavior: "smooth" });
       };
       const chip = (skill) => {
-        const found = usedIn(skill);
+        const found = usedIn(profile, skill);
         const b = el("button", "tag", skill);
         b.type = "button";
         if (found.length) b.append(el("span", "count", String(found.length)));

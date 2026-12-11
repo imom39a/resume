@@ -3,6 +3,7 @@
 import profile from "../public/profile.json";
 import { fitHistory } from "../public/limits.js";
 import { ASK, describeVisuals } from "../public/visuals.js";
+import { newestProjects } from "../public/queries.js";
 
 // Generous on purpose: the prompts set the real length. Tight caps cut answers
 // off mid-sentence whenever the model spent tokens thinking first.
@@ -27,13 +28,7 @@ const MODE = {
 };
 
 // The model is unreliable at comparing dates, so the order is worked out here.
-const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-const started = (when) => {
-  const m = String(when).match(/(?:([A-Za-z]{3})[a-z]*\s+)?(\d{4})/);
-  return m ? Number(m[2]) * 12 + Math.max(0, MONTHS.indexOf((m[1] || "jan").toLowerCase())) : 0;
-};
-const NEWEST_FIRST = [...profile.projects]
-  .sort((a, b) => started(b.when) - started(a.when))
+const NEWEST_FIRST = newestProjects(profile)
   .map((p) => `${p.name} (${p.when})`)
   .join(", ");
 
