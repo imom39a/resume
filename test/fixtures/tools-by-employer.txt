@@ -1,0 +1,7 @@
+Here's where he used each tool, taken from his stacks:
+
+```viz
+{"type":"tags","title":"Tools by employer","groups":[{"label":"LTIMindtree · airline eventing (2025–now)","items":["Java","Node.js","TypeScript","Python","Lightstreamer","AppSync","ROSA"]},{"label":"Delhivery · OS1 platform (2022–2025)","items":["Go","Node.js","TypeScript","Java","Kafka","AWS","GCP","Kubernetes","DynamoDB","Terraform"]},{"label":"Vroom · used-car e-commerce (2021–2022)","items":["Go","Python","TypeScript","Kafka","Kinesis","Redshift","Lambda","Terraform","Salesforce"]},{"label":"Capgemini · GE Power and others (2010–2021)","items":["Java","Spring Boot","Node.js","Go","Angular","AWS","Cloud Foundry","Docker","Jenkins","iOS"]}]}
+```
+
+Some of the depth is more recent. At LTIMindtree he handled bursts of 1,000+ events per second with no dropped events under peak load. At Delhivery he architected the developer platform and marketplace for a logistics SaaS. At Vroom he led a team of six on the data and ML plumbing behind online car buying. The Capgemini list covers eleven years of client work, eight of them on site with GE Power.

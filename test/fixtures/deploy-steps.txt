@@ -1,0 +1,9 @@
+Dispatchers flying blind on truck positions is exactly the sort of problem Vinoth has spent years on, especially the logistics side at Delhivery.
+
+Here is how he would approach it in the first 30 days:
+
+```viz
+{"type":"steps","title":"First 30 days on live truck visibility","items":[{"title":"Days 1-5","text":"Sit with dispatchers and drivers, map how positions reach dispatch today, and find where updates are delayed or lost.","proof":"At Delhivery he worked alongside logistics operations on the OS1 platform, documenting how the system behaved before changing it."},{"title":"Days 6-15","text":"Stand up a thin real-time feed from the truck telemetry into a live dispatch view, with load tests so you know it holds during peak runs.","proof":"At LTIMindtree he moved a live operations feed to a new real-time system and proved zero dropped events at 1000+ events per second."},{"title":"Days 16-30","text":"Harden the feed with monitoring and alerts, then hand dispatchers a working view and document the runbook for your own team.","proof":"At Delhivery he set monitoring practice with Datadog and PagerDuty and wrote the docs and runbooks other teams used."}]}
+```
+
+Once he has seen your telemetry source and dispatch tooling, he can firm up the plan. Ask me about any of those projects if you want the detail behind them.

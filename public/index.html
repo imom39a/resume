@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f9ff">
+<title>Vinoth Kumar Shanmugam · Forward Deployed Engineer</title>
+<meta name="description" content="Vinoth Kumar Shanmugam builds software inside other people's operations: power plants, logistics, airlines. Open to Forward Deployed Engineer roles. Ask his wingman about his work.">
+<meta property="og:title" content="Vinoth Kumar Shanmugam · Forward Deployed Engineer">
+<meta property="og:description" content="I go where the problem is. Sixteen years of building software inside other people's operations.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="avatar" id="avatar">VK</div>
+    <h1 id="name">Vinoth Kumar Shanmugam</h1>
+    <p class="tagline" id="tagline"></p>
+    <span class="badge" id="badge"></span>
+    <nav class="nav" aria-label="Sections">
+      <button data-local="why">Why FDE <small>the pitch</small></button>
+      <button data-local="experience">Experience <small id="stopCount"></small></button>
+      <button data-local="projects">AI projects <small id="projectCount"></small></button>
+      <button data-local="skills">Skills <small>tap to explore</small></button>
+    </nav>
+    <div class="links" id="links"></div>
+  </aside>
+
+  <main class="main">
+    <header class="hero" id="hero">
+      <p class="eyebrow">Forward deployed engineer</p>
+      <h2>I go where the <em>problem</em> is.</h2>
+      <p class="sub">Power plants, logistics hubs, car lots, airport gates. Sixteen years of building software inside other people's operations.</p>
+    </header>
+
+    <div class="topbar" id="bar">
+      <nav class="tabs" aria-label="Sections">
+        <button data-local="why">Why FDE</button>
+        <button data-local="experience">Experience</button>
+        <button data-local="projects">AI projects</button>
+        <button data-local="skills">Skills</button>
+      </nav>
+      <div class="audience" role="group" aria-label="Explain to">
+        <span>Explain to</span>
+        <button data-audience="recruiter" class="on">Recruiter</button>
+        <button data-audience="cto">CTO</button>
+        <button data-audience="engineer">Engineer</button>
+        <button data-audience="mom">My mom</button>
+      </div>
+    </div>
+
+    <section class="thread" id="thread" aria-live="polite"></section>
+
+    <div class="composer">
+      <div class="chips" id="chips">
+        <button data-mode="deploy">Give him your problem</button>
+        <button data-mode="fit">Check fit for a job post</button>
+        <button data-ask="What is he not good at yet?">Where is he weakest?</button>
+        <button data-mode="roast" data-ask="Roast this resume.">Roast him</button>
+      </div>
+      <div class="toast" id="toast" role="status" hidden></div>
+      <form id="form" class="inputbox">
+        <div class="quote" id="quote" hidden></div>
+        <span class="modetag" id="modetag" hidden></span>
+        <textarea id="input" rows="1" maxlength="6000" placeholder="Ask about his work…" aria-label="Your question"></textarea>
+        <button type="submit" id="send" aria-label="Send">↑</button>
+      </form>
+    </div>
+  </main>
+</div>
+<script src="/app.js" type="module"></script>
+</body>
+</html>

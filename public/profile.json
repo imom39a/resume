@@ -1,0 +1,648 @@
+{
+  "name": "Vinoth Kumar Shanmugam",
+  "initials": "VK",
+  "photo": "/photo.png",
+  "location": "Atlanta, GA",
+  "years": "sixteen",
+  "tagline": "Senior engineer. Sixteen years of backend, real-time and platform work, most of it inside customer teams.",
+  "badge": "Open to FDE roles",
+  "links": [
+    {
+      "label": "LinkedIn",
+      "url": "https://www.linkedin.com/in/vinoth-kumar-shanmugam/"
+    },
+    {
+      "label": "GitHub",
+      "url": "https://github.com/imom39a"
+    }
+  ],
+  "fde": {
+    "summary": "Forward deployed engineering is the job Vinoth has been doing unofficially for years: sit with the customer, learn their world, and ship software that works there.",
+    "pitch": [
+      {
+        "title": "Lives at the customer",
+        "proof": "Capgemini · 2010–2021",
+        "text": "Eleven years as a consultant embedded in client teams, most of them on site with GE Power in Atlanta. He is embedded with an airline's engineering team today."
+      },
+      {
+        "title": "Learns a new domain fast",
+        "proof": "5 industries",
+        "text": "Courier rating systems, power plant outages, used-car e-commerce, logistics platforms and airline operations. Each one started from zero."
+      },
+      {
+        "title": "Ships under real constraints",
+        "proof": "GE Power · Smart Outage",
+        "text": "Built an offline iOS app that rendered GE's legacy Excel forms, so field engineers had a working product two years before the official digitization caught up."
+      },
+      {
+        "title": "Explains it plainly",
+        "proof": "Delhivery · OS1",
+        "text": "Wrote the docs, SDKs and support channels that let outside developers build on a logistics platform. Architecture documents and runbooks are a habit, not a chore."
+      },
+      {
+        "title": "Already building with AI",
+        "proof": "7 side projects",
+        "text": "Agent kernels in Rust, vision models watching airport ramps, and a prior-authorization demo that won LTIMindtree's Game of Agents hackathon."
+      }
+    ]
+  },
+  "experience": [
+    {
+      "org": "LTIMindtree",
+      "client": "a major US airline",
+      "role": "Senior Software Engineer",
+      "period": "Jan 2025 – now",
+      "place": "Atlanta, GA",
+      "summary": "Migrated the airline's real-time eventing from AppSync WebSockets to Lightstreamer, pushing live flight data to operational screens.",
+      "highlights": [
+        "Handles bursts of 1000+ events per second with zero dropped events under peak load",
+        "Designed a generic eventing framework and a query engine on top of Lightstreamer",
+        "Built Java services and the scaling strategy on a ROSA (OpenShift on AWS) cluster",
+        "Wrote Python test suites that prove accuracy under load",
+        "Documented the legacy eventing ecosystem so stakeholders could sign off on the migration"
+      ],
+      "stack": "Java, Node.js, TypeScript, Python, Lightstreamer, AppSync, ROSA"
+    },
+    {
+      "org": "Delhivery",
+      "client": "OS1 logistics platform",
+      "role": "Technical Architect",
+      "period": "Apr 2022 – Jan 2025",
+      "place": "Atlanta, GA (remote)",
+      "summary": "Architect of OS1, a logistics operating system sold as SaaS, and of its developer platform and marketplace.",
+      "highlights": [
+        "Led the design of the developer platform where third parties create, register and publish logistics apps",
+        "Built marketplace billing, invoicing and listings",
+        "Built core services: authentication and authorization, scheduler, metering, serverless, tenant onboarding",
+        "Created docs, SDKs and support channels that cut developer onboarding time",
+        "Integrated Delhivery's AI/ML products for address validation and route optimization into the marketplace",
+        "Mentored engineers and set monitoring practice with Datadog and PagerDuty"
+      ],
+      "stack": "Go, Node.js, TypeScript, Java, Kafka, AWS, GCP, Kubernetes, DynamoDB, ScyllaDB, Terraform"
+    },
+    {
+      "org": "Vroom",
+      "client": "used-vehicle e-commerce",
+      "role": "Tech Lead / Senior Software Engineer",
+      "period": "Jun 2021 – Mar 2022",
+      "place": "Atlanta, GA (remote)",
+      "summary": "Led a team of six building the data and ML plumbing behind buying a used car online.",
+      "highlights": [
+        "Architected MLOps pipelines that delivered model output to inventory services in real time",
+        "Built a personalization engine over streaming user-interaction data, with an API SDK for other teams",
+        "Built the leads pipeline that ingests enquiries from Facebook, eBay and Autotrader into the sales funnel",
+        "Set technical roadmaps with product and unblocked the team"
+      ],
+      "stack": "Go, Python, TypeScript, Kafka, Kinesis, Redshift, Lambda, Terraform, Salesforce"
+    },
+    {
+      "org": "Capgemini",
+      "client": "GE Power, Honeywell, TNT Express",
+      "role": "Software Engineer to Senior Application Consultant",
+      "period": "Sep 2010 – May 2021",
+      "place": "Chennai, India, then Atlanta, GA",
+      "summary": "Eleven years of client work, eight of them on site with GE Power building field-service and outage-planning software for power plants.",
+      "highlights": [
+        "Event Vision (2018–2021): designed the architecture, AWS infrastructure and DevOps pipeline for a tool that scopes, schedules and costs power-plant service events across many GE systems",
+        "Migrated four legacy applications from Predix and on-prem to AWS in six months (2019)",
+        "Honeywell (2019): designed an API-first service that issues unique MAC addresses on the factory line",
+        "Field Force Automation (2017): technical lead of an eight-developer pod; one app pulled together 13+ GE systems for field engineers",
+        "Smart Outage (2014–2017): a field service report module that compiles 600+ page reports and cut turnaround time by 80%",
+        "Smart Outage: an offline-first iOS app rendering legacy Excel forms, in use two years before formal digitization",
+        "TNT Express (2010–2013): customer database and rate checker services"
+      ],
+      "stack": "Java, Spring Boot, Node.js, Go, Angular, iOS (Cordova, Objective-C), AWS, Cloud Foundry, Docker, Jenkins"
+    }
+  ],
+  "projects": [
+    {
+      "name": "Lightstreamer Workbench",
+      "tag": "Developer tool",
+      "when": "Jun 2026 – now",
+      "text": "A Chrome and Firefox devtools extension for inspecting Lightstreamer sessions, subscriptions and updates. Published on the Chrome Web Store, with MCP access so AI agents can use it too.",
+      "url": "https://imom39a.github.io/lightstreamer-workbench-extension/",
+      "tools": [
+        "TypeScript",
+        "JavaScript",
+        "Lightstreamer",
+        "MCP",
+        "WebSockets",
+        "Browser extensions"
+      ],
+      "from": 2026
+    },
+    {
+      "name": "WorldStream",
+      "tag": "Agents · Rust",
+      "when": "Aug 2026 – now",
+      "text": "A Rust kernel for rooms shared by humans and AI agents: one authoritative state, one ordered history, and a separate view for each participant.",
+      "url": "https://imom39a.github.io/worldstream/",
+      "tools": [
+        "Rust",
+        "TypeScript",
+        "Python",
+        "Postgres",
+        "SQL",
+        "LLM agents"
+      ],
+      "from": 2026
+    },
+    {
+      "name": "RampSight",
+      "tag": "Vision · in progress",
+      "when": "Dec 2026 – now",
+      "text": "A ramp safety platform for aircraft turns. Gate cameras watch, Claude judges what it sees, coded rules decide severity, and a person always confirms. Personal project.",
+      "tools": [
+        "Python",
+        "TypeScript",
+        "SQL",
+        "Claude",
+        "Vision pipelines",
+        "Human-in-the-loop review"
+      ],
+      "from": 2026
+    },
+    {
+      "name": "Airport Ops Lab",
+      "tag": "Agents",
+      "when": "Oct 2026 – now",
+      "text": "A sandbox for trying AI and agent workflows on airline operations tasks, using only synthetic records. Personal project.",
+      "tools": [
+        "TypeScript",
+        "React",
+        "LLM agents",
+        "Synthetic data"
+      ],
+      "from": 2026
+    },
+    {
+      "name": "MedAuth AI",
+      "tag": "Healthcare · hackathon winner",
+      "when": "Sep 2025",
+      "text": "A prior-authorization demo on synthetic data: maps evidence to coverage policy and drafts letters, with a human reviewing every decision. Solo entry and winner of LTIMindtree's Game of Agents hackathon (2025).",
+      "url": "https://github.com/imom39a/medauth-ai",
+      "tools": [
+        "TypeScript",
+        "Python",
+        "Postgres",
+        "SQL",
+        "LLM agents",
+        "Human-in-the-loop review",
+        "Synthetic data"
+      ],
+      "from": 2025
+    },
+    {
+      "name": "Thinking Labs",
+      "tag": "LLM research",
+      "when": "Sep 2026",
+      "text": "Tower of Hanoi and Minesweeper experiments that compare a typed decision model, an LLM, and the two working together. Measures when a model actually improves on plain code.",
+      "url": "https://github.com/imom39a/minesweeper-thinking-lab",
+      "tools": [
+        "Python",
+        "Evaluation harnesses",
+        "LLM agents"
+      ],
+      "from": 2026
+    },
+    {
+      "name": "Home lab",
+      "tag": "Off duty",
+      "when": "2025 – now",
+      "text": "Home Assistant, a wall dashboard on a repurposed alarm panel, and a pipeline that turns plain-language ideas into 3D prints.",
+      "url": "https://github.com/imom39a/bambu-modeling-pipeline",
+      "tools": [
+        "Python",
+        "Home Assistant",
+        "3D printing"
+      ],
+      "from": 2025
+    }
+  ],
+  "skills": {
+    "Languages": {
+      "top": [
+        "TypeScript",
+        "Go",
+        "Java",
+        "Python",
+        "Rust"
+      ],
+      "more": [
+        "JavaScript",
+        "Shell",
+        "Scala",
+        "Groovy",
+        "Lua",
+        "Objective-C",
+        "SQL"
+      ]
+    },
+    "Real-time and eventing": {
+      "top": [
+        "Kafka",
+        "Lightstreamer",
+        "AppSync",
+        "EventBridge",
+        "WebSockets"
+      ],
+      "more": [
+        "Kinesis Firehose",
+        "SNS",
+        "SQS",
+        "GraphQL",
+        "REST"
+      ]
+    },
+    "Cloud and delivery": {
+      "top": [
+        "AWS",
+        "GCP",
+        "OpenShift (ROSA)",
+        "Kubernetes",
+        "Docker",
+        "Terraform"
+      ],
+      "more": [
+        "Cloud Foundry (Predix)",
+        "Lambda",
+        "Fargate",
+        "S3",
+        "Ansible",
+        "Chef",
+        "Jenkins",
+        "CircleCI",
+        "GitLab CI/CD",
+        "GitOps"
+      ]
+    },
+    "Data": {
+      "top": [
+        "Postgres",
+        "DynamoDB",
+        "ScyllaDB",
+        "Cassandra",
+        "Elasticsearch",
+        "Redis"
+      ],
+      "more": [
+        "MySQL",
+        "Oracle",
+        "Couchbase",
+        "MongoDB",
+        "Redshift",
+        "Talend ETL"
+      ]
+    },
+    "Frameworks": {
+      "top": [
+        "Spring Boot",
+        "Node.js",
+        "Angular",
+        "React"
+      ],
+      "more": [
+        "Spring Cloud",
+        "Play Framework",
+        "Hibernate",
+        "OSGi",
+        "Cordova",
+        "iOS",
+        "Struts"
+      ]
+    },
+    "AI": {
+      "top": [
+        "LLM agents",
+        "MCP",
+        "Evaluation harnesses",
+        "Vision pipelines",
+        "MLOps"
+      ],
+      "more": [
+        "Claude",
+        "Human-in-the-loop review",
+        "Synthetic data"
+      ]
+    },
+    "Practice": {
+      "top": [
+        "DDD",
+        "CQRS",
+        "Event sourcing",
+        "TDD",
+        "Observability"
+      ],
+      "more": [
+        "Microservices",
+        "Serverless",
+        "OAuth 2.0",
+        "Enterprise integration",
+        "A/B tests and dark launches",
+        "Agile"
+      ]
+    }
+  },
+  "education": "B.Tech in Information Technology, Anna University, India (2006–2010)",
+  "certifications": [
+    "Certified Architect Level 1, Capgemini architect community",
+    "Predix Certified Developer"
+  ],
+  "detail": {
+    "note": "Extra depth for the bot.",
+    "career_shape": "Started in Chennai, India in 2010 as a software engineer at Capgemini on TNT Express systems. Moved to GE work in 2012 and relocated to Atlanta, GA in 2013 to work on site with GE Power. Grew from developer to technical lead to architect. Left consulting in 2021 for product companies (Vroom, Delhivery), then joined LTIMindtree in 2025.",
+    "customer_facing_work": [
+      "Gathered and documented requirements directly with customers and business users, and ran sprint planning with them",
+      "Ran daily onsite/offshore meetings, triaged production incidents, and explained backed-out changes to management and developers",
+      "Led technical design reviews and wrote architecture documents, solution definitions, infrastructure layouts, project plans and deployment runbooks",
+      "Built proofs of concept and feasibility studies to help product teams decide what to build",
+      "Led onshore and offshore teams; pod lead of eight developers at GE, tech lead of six at Vroom",
+      "Took part in architecture discussions with Honeywell's architecture team as the outside consultant"
+    ],
+    "roles": {
+      "LTIMindtree": "Contract engineer embedded with the airline's team. Analysed and documented the existing eventing ecosystem before migrating it, led resourcing and scaling strategy, and proved zero event loss with Python load tests.",
+      "Delhivery": "OS1 is a logistics operating system for last-mile delivery, address validation and route optimization. Beyond the platform architecture he handled cloud infrastructure on AWS and GCP for high availability and disaster recovery, security and access management, CI/CD with GitOps, and integration of OS1 foundation services with last-mile and transport management products.",
+      "Vroom": "Worked on the Placements and Intent team (acquiring leads for online sales) and Traffic Retargeting (ML-driven e-commerce experience with marketing). The personalization engine collected, transformed and stored streaming interaction data at around 50 requests per second.",
+      "Capgemini / GE Power": [
+        "Event Vision (2018-2021): connects customer needs, projects, assets and outages across GE Power functions, from commercial operations to fulfilment, tracking scope, cost estimates and resources. He designed a cloud-native AWS setup (Fargate, RDS Postgres, SQS, SNS, Redis), set the framework and standards for the pod teams, built DevOps pipelines with Jenkins, and integrated ERP, CRM, SAP and data-lake sources",
+        "Predix to AWS migration (2019): led a handful of developers moving four legacy applications, including code, infrastructure and databases, in six months",
+        "Field Service Mobility Platform / Field Vision (2017): one access point for field engineers' timesheets, projects, documents and activities, integrating more than 13 GE Power systems; multi-cloud across AWS and Predix",
+        "Smart Outage (2014-2017): hybrid mobile-first app for field service engineers and outage planners, with an offline-first iOS app and a web app",
+        "MyFleet (2013-2014), M&D Catalogue and Digital Catalogue (2012-2013): earlier GE Power and GE Oil & Gas field-service and reporting tools"
+      ],
+      "Capgemini / Honeywell": "MAC Address Generator (2019): central AWS service that issues and stores unique MAC addresses across Honeywell so factory lines avoid duplicates during network chip testing; he designed the highly available API and wrote the runbook.",
+      "Capgemini / TNT Express": "Customer Database and Rate Checker (2010-2013): SOA services holding worldwide customer details and calculating shipping rates, in Java."
+    },
+    "also_knows": "OAuth 2.0, release planning, dark launches, A/B tests, Slack bots and Hubot developer tooling, monitoring with Datadog, Coralogix, New Relic, Splunk, Kibana and ELK, Docker Swarm, ECS, Fargate, Apigee, test tooling (JUnit, Mockito, Selenium, REST Assured), enterprise integration (SOA, ESB, ETL, API gateways), Jira, Rally and Azure DevOps.",
+    "open_to": "Vinoth is open to Forward Deployed Engineer roles. For availability or next steps, point visitors to his LinkedIn.",
+    "tech_notes": "The 'stacks' list says which tools were used on which engagement, taken from his resumes. Skills with no stack entry (EventBridge, DDD, CQRS, Event sourcing, TDD) are things he lists as known or practised, without a specific project named in the resume. Listed in skills but only lightly used: Scala, Lua, Groovy, Struts, JSF."
+  },
+  "stacks": [
+    {
+      "where": "LTIMindtree · a major US airline",
+      "what": "Real-time flight data eventing, migrated from AppSync to Lightstreamer",
+      "when": "Jan 2025 – now",
+      "from": 2025,
+      "to": null,
+      "tools": [
+        "Java",
+        "Node.js",
+        "TypeScript",
+        "Python",
+        "Lightstreamer",
+        "AppSync",
+        "WebSockets",
+        "Microservices",
+        "OpenShift (ROSA)",
+        "AWS"
+      ]
+    },
+    {
+      "where": "Delhivery · OS1 logistics platform",
+      "what": "Developer platform, marketplace and core services for a logistics SaaS",
+      "when": "Apr 2022 – Jan 2025",
+      "from": 2022,
+      "to": 2025,
+      "tools": [
+        "Go",
+        "Node.js",
+        "TypeScript",
+        "Java",
+        "Python",
+        "Lua",
+        "Shell",
+        "Kafka",
+        "Elasticsearch",
+        "AWS",
+        "GCP",
+        "DynamoDB",
+        "ScyllaDB",
+        "Cassandra",
+        "Postgres",
+        "Docker",
+        "Kubernetes",
+        "Terraform",
+        "Ansible",
+        "CircleCI",
+        "GitHub CI/CD",
+        "GitOps",
+        "Datadog",
+        "PagerDuty",
+        "Observability",
+        "Microservices",
+        "Serverless",
+        "OAuth 2.0",
+        "REST"
+      ]
+    },
+    {
+      "where": "Vroom · used-vehicle e-commerce",
+      "what": "MLOps pipelines, personalization engine and leads pipeline",
+      "when": "Jun 2021 – Mar 2022",
+      "from": 2021,
+      "to": 2022,
+      "tools": [
+        "Go",
+        "Python",
+        "TypeScript",
+        "JavaScript",
+        "Node.js",
+        "Shell",
+        "Kafka",
+        "Kinesis Firehose",
+        "Elasticsearch",
+        "Redshift",
+        "Lambda",
+        "S3",
+        "SNS",
+        "DynamoDB",
+        "Postgres",
+        "Docker",
+        "Kubernetes",
+        "Terraform",
+        "GitLab CI/CD",
+        "CircleCI",
+        "GitOps",
+        "Datadog",
+        "Observability",
+        "Salesforce",
+        "AWS",
+        "MLOps",
+        "Microservices",
+        "A/B tests and dark launches"
+      ]
+    },
+    {
+      "where": "GE Power · Event Vision (via Capgemini)",
+      "what": "Scoping, scheduling and costing tool for power-plant service events",
+      "when": "2018 – May 2021",
+      "from": 2018,
+      "to": 2021,
+      "tools": [
+        "Java",
+        "Spring Boot",
+        "Spring Cloud",
+        "Node.js",
+        "Go",
+        "Scala",
+        "Play Framework",
+        "Python",
+        "TypeScript",
+        "Angular",
+        "React",
+        "Redis",
+        "Postgres",
+        "AWS",
+        "Fargate",
+        "SQS",
+        "SNS",
+        "Docker",
+        "Jenkins",
+        "Chef",
+        "ELK (Elasticsearch, Kibana)",
+        "Talend ETL",
+        "Boomi",
+        "SAP PO",
+        "Akana",
+        "Informatica",
+        "Oracle SOA",
+        "Enterprise integration",
+        "Microservices",
+        "Hibernate",
+        "REST"
+      ]
+    },
+    {
+      "where": "Honeywell · MAC Address Generator (via Capgemini)",
+      "what": "API-first service issuing unique MAC addresses on the factory line",
+      "when": "Sep – Oct 2019",
+      "from": 2019,
+      "to": 2019,
+      "tools": [
+        "Java",
+        "Spring Boot",
+        "AWS",
+        "Postgres",
+        "Docker",
+        "Jenkins",
+        "REST"
+      ]
+    },
+    {
+      "where": "GE Power · Predix to AWS migration (via Capgemini)",
+      "what": "Moved four legacy applications from Predix and on-prem to AWS in six months",
+      "when": "Mar – Aug 2019",
+      "from": 2019,
+      "to": 2019,
+      "tools": [
+        "AWS",
+        "Cloud Foundry (Predix)",
+        "Java",
+        "Spring",
+        "OSGi",
+        "Node.js",
+        "JavaScript",
+        "Angular",
+        "Shell",
+        "Groovy",
+        "Jenkins",
+        "Postgres",
+        "Docker"
+      ]
+    },
+    {
+      "where": "GE Power · Field Force Automation (via Capgemini)",
+      "what": "Field Vision, Field Time and Parts Track apps for field engineers; pod lead of eight",
+      "when": "2017",
+      "from": 2017,
+      "to": 2018,
+      "tools": [
+        "Java",
+        "Spring Boot",
+        "Spring Cloud",
+        "Node.js",
+        "Groovy",
+        "Python",
+        "GraphQL",
+        "TypeScript",
+        "Angular",
+        "Redis",
+        "Couchbase",
+        "Postgres",
+        "MongoDB",
+        "AWS",
+        "Lambda",
+        "Cloud Foundry (Predix)",
+        "Predix Mobile",
+        "Docker",
+        "Jenkins",
+        "ELK (Elasticsearch, Kibana)",
+        "Talend ETL",
+        "Cordova",
+        "Objective-C",
+        "iOS",
+        "Microservices",
+        "REST"
+      ]
+    },
+    {
+      "where": "GE Power · Smart Outage (via Capgemini)",
+      "what": "Offline-first iOS app and web app for outage planning and field service reports",
+      "when": "2014 – Jan 2017",
+      "from": 2014,
+      "to": 2017,
+      "tools": [
+        "Java",
+        "Spring",
+        "OSGi",
+        "Hibernate",
+        "REST",
+        "JavaScript",
+        "jQuery",
+        "AngularJS",
+        "Cordova",
+        "Objective-C",
+        "iOS",
+        "Postgres",
+        "MySQL",
+        "Docker",
+        "Node.js",
+        "Cloud Foundry (Predix)",
+        "Agile"
+      ]
+    },
+    {
+      "where": "GE Power and GE Oil & Gas · MyFleet and catalogue tools (via Capgemini)",
+      "what": "Earlier field-service and reporting tools",
+      "when": "Sep 2012 – Mar 2014",
+      "from": 2012,
+      "to": 2014,
+      "tools": [
+        "Java",
+        "Struts",
+        "JSF",
+        "JavaScript",
+        "jQuery",
+        "Tomcat",
+        "Oracle",
+        "REST"
+      ]
+    },
+    {
+      "where": "TNT Express · Customer Database and Rate Checker (via Capgemini)",
+      "what": "SOA services for customer details and shipping rates",
+      "when": "Dec 2010 – Sep 2012",
+      "from": 2010,
+      "to": 2012,
+      "tools": [
+        "Java",
+        "Struts",
+        "Spring",
+        "JSP",
+        "WebSphere Portlets",
+        "Oracle",
+        "SQL"
+      ]
+    }
+  ]
+}

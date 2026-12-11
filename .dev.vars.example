@@ -1,0 +1,2 @@
+# Copy to .dev.vars for local testing. Leave it out to run in demo mode.
+OPENROUTER_API_KEY=

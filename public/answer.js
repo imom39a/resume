@@ -1,0 +1,68 @@
+// The Answer parser: turns the text of a Wingman answer (possibly still
+// streaming) into pieces the page can draw, plus the cleaned text to remember.
+// Plain text in, plain data out: no DOM, so it runs under `npm test`.
+//
+//   parseAnswer(text, { done, types }) -> { segments, clean }
+//
+//   segments  [{ type: "text", text } | { type: "viz", data } | { type: "pending" }]
+//             "pending" is a visual whose closing fence has not arrived yet.
+//   clean     the answer as it should be kept in history: cleaned text, with
+//             valid visuals exactly as written and everything else dropped.
+//   done      true once the stream has finished. Until then, fragments that
+//             might still turn into something are held back rather than shown.
+//   types     the visual types the page can draw; any other type is dropped.
+
+const OPEN = /```viz[^\n]*\n?/;
+const CLOSE = "```";
+
+// Slips the model sometimes makes, removed from text only (never from a visual).
+const PAIRED_TAG = /<([a-z_]{3,40})>[^<]{0,200}<\/\1>/g; // <some_tag>6</some_tag>
+const NOTE_LINE = /^.*\b(site note|bracketed note)\b.*\n?/gim; // talks about its own instructions
+
+// Fragments at the very end of the answer.
+const HALF_TAG = /<\/?[a-z_]{0,40}$/;
+const HALF_FENCE = /`{1,3}(v(iz?)?)?$/;
+const SHORT_LAST_LINE = /\n[ \t]*(?=\S)[.,;:!?)\-–]*[a-z]{0,4}[.,;:!?)\-–]*[ \t]*$/; // might still grow
+const JUNK_LAST_LINE = /\n[ \t]*[.,;:!?)\-–]+[a-z]{0,4}[.,;:!?)\-–]*[ \t]*$/; // e.g. ".co"
+
+const cleanText = (text) => text.replace(PAIRED_TAG, "").replace(NOTE_LINE, "");
+const cleanTail = (text, done) =>
+  text.replace(HALF_TAG, "").replace(HALF_FENCE, "").replace(done ? JUNK_LAST_LINE : SHORT_LAST_LINE, "");
+
+function readVisual(json, types) {
+  let data;
+  try { data = JSON.parse(json); } catch { return null; }
+  if (!data || typeof data !== "object" || Array.isArray(data) || typeof data.type !== "string") return null;
+  return !types || types.includes(data.type) ? data : null;
+}
+
+export function parseAnswer(text, { done = false, types } = {}) {
+  const segments = [];
+  let clean = "";
+  const addText = (raw, isTail) => {
+    let t = cleanText(raw);
+    if (isTail) t = cleanTail(t, done);
+    clean += t;
+    if (t.trim()) segments.push({ type: "text", text: t.trim() });
+  };
+
+  const parts = String(text ?? "").split(OPEN);
+  parts.forEach((part, i) => {
+    const last = i === parts.length - 1;
+    if (i === 0) return addText(part, last);
+    const end = part.indexOf(CLOSE);
+    if (end === -1) {
+      // The visual is still arriving, or the stream ended in the middle of it.
+      if (!done) segments.push({ type: "pending" });
+      return;
+    }
+    const data = readVisual(part.slice(0, end), types);
+    if (data) {
+      segments.push({ type: "viz", data });
+      clean += `\`\`\`viz\n${part.slice(0, end)}${CLOSE}`;
+    }
+    addText(part.slice(end + CLOSE.length), last);
+  });
+
+  return { segments, clean: clean.trim() };
+}

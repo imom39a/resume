@@ -1,0 +1,5 @@
+At Vroom, a used-vehicle e-commerce company, Vinoth led a team of six from June 2021 to March 2022. The work was the data and machine learning plumbing behind buying a used car online.
+
+He built MLOps pipelines that pushed model output into inventory services in real time, so the site could act on predictions as they were made. He also built a personalization engine that processed streaming user-interaction data, and he put an API SDK on top so other teams could use it. A separate leads pipeline pulled enquiries from Facebook, eBay and Autotrader into the sales funnel. Beyond the code, he set the technical roadmap with product and kept the team unblocked.
+
+The stack was Go, Python and TypeScript, with Kafka, Kinesis, Redshift and Lambda. The personalization engine handled around 50 requests per second.

@@ -1,0 +1,13 @@
+{
+  "name": "vinoth-profile",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8788",
+    "deploy": "wrangler deploy",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "wrangler": "^4.172.1"
+  }
+}
