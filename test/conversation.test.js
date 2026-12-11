@@ -161,3 +161,46 @@ test("viaFetch gives the visitor a reason only when the site says to slow down",
   await assert.rejects(collect(reply(502, { error: "upstream stack trace" })), (e) => e.visitorMessage === "");
   await assert.rejects(collect(reply(400, { error: "Bad request." })), (e) => e.visitorMessage === "");
 });
+
+test("a section shown while Wingman is answering is remembered after that answer, not before the question", async () => {
+  let release;
+  const sent = [];
+  async function* post(payload) {
+    sent.push(structuredClone(payload));
+    yield "He ";
+    if (sent.length === 1) await new Promise((r) => (release = r));
+    yield "ships.";
+  }
+  const talk = createConversation({ post });
+  const asking = talk.send("First?");
+  await new Promise((r) => setTimeout(r));
+  talk.record("Show me his projects.", "(section)");
+  release();
+  await asking;
+  await talk.send("Second?");
+  assert.deepEqual(sent[1].messages.map((m) => m.content), ["First?", "He ships.", "Show me his projects.", "(section)", "Second?"]);
+});
+
+test("when the site never answers, the visitor is told and Wingman is free again", async () => {
+  const never = (_url, { signal }) => new Promise((_, fail) => signal.addEventListener("abort", () => fail(new Error("aborted"))));
+  const talk = createConversation({ post: viaFetch("/api/chat", never, { idleMs: 10 }) });
+  const r = await talk.send("Anyone there?");
+  assert.equal(r.ok, false);
+  assert.match(r.error, /went quiet/);
+  assert.equal(talk.busy, false);
+});
+
+test("an answer that stops arriving part-way is given up on, even if the network ignores the cancel", async () => {
+  const enc = new TextEncoder();
+  let first = true;
+  const stalls = async () => ({
+    ok: true,
+    body: { getReader: () => ({ read: () => (first ? ((first = false), Promise.resolve({ value: enc.encode("He built") })) : new Promise(() => {})) }) },
+  });
+  const talk = createConversation({ post: viaFetch("/api/chat", stalls, { idleMs: 10 }) });
+  const drawn = [];
+  const r = await talk.send("Go on?", {}, (s) => drawn.push(s));
+  assert.equal(drawn.length, 1);
+  assert.match(r.error, /went quiet/);
+  assert.equal(talk.busy, false);
+});

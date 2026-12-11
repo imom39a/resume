@@ -9,5 +9,9 @@
   },
   "devDependencies": {
     "wrangler": "^4.172.1"
-  }
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT"
 }

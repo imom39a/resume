@@ -5,8 +5,10 @@ import { readFileSync } from "node:fs";
 import { ASK, VISUAL_TYPES, describeVisuals, readVisual } from "../public/visuals.js";
 import { parseAnswer } from "../public/answer.js";
 
+// The last day of 2026: years up to 2027 are allowed, and "today" is 2027.0.
 const NOW = 2027;
-const read = (json) => readVisual(json, NOW);
+const TODAY = new Date(2026, 11, 31);
+const read = (json) => readVisual(json, TODAY);
 const fixture = (name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
 // The example JSON on each prompt line.
 const examples = describeVisuals().split("\n").map((line) => JSON.parse(line.slice(2, line.indexOf("} ") + 1)));
@@ -65,7 +67,7 @@ test("lists are capped: 8 items, 4 stats, 10 bars, 6 groups of 12 tags", () => {
 });
 
 test("a checklist status outside the three allowed becomes 'partial'", () => {
-  const got = read({ type: "checklist", items: [{ status: "match" }, { status: "gap" }, { status: "javascript:x" }, {}] });
+  const got = read({ type: "checklist", items: [{ status: "match", title: "a" }, { status: "gap", title: "b" }, { status: "javascript:x", title: "c" }, { title: "d" }] });
   assert.deepEqual(got.items.map((i) => i.status), ["match", "gap", "partial", "partial"]);
 });
 
@@ -90,6 +92,21 @@ test("career bars need a believable start year and always have some width", () =
     ["Same year", 2020, 2021, false],
     ["Text years", 2019, NOW, true],
   ]);
+});
+
+test("a bar that is still going ends today, not at the end of next year", () => {
+  const june = new Date(2026, 5, 15);
+  const [old, fresh] = readVisual({ type: "spans", items: [{ label: "Since 2022", from: 2022 }, { label: "Just started", from: 2026 }] }, june).items;
+  assert.equal(old.to, 2026.5);
+  assert.equal(fresh.to, 2026.5);
+  assert.ok(readVisual({ type: "spans", items: [{ label: "This month", from: 2026 }] }, new Date(2026, 0, 3)).items[0].to > 2026.2);
+});
+
+test("an item with nothing in its main field is dropped, so no blank card is drawn", () => {
+  assert.equal(read({ type: "steps", items: [{}] }), null);
+  assert.equal(read({ type: "stats", items: [{ label: "no number" }] }), null);
+  assert.equal(read({ type: "spans", items: [{ from: 2020 }] }), null);
+  assert.deepEqual(read({ type: "cards", items: [{ text: "untitled" }, { title: "Real" }] }).items.map((i) => i.title), ["Real"]);
 });
 
 test("a visual with nothing drawable is dropped, so it is not kept in history either", () => {

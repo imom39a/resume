@@ -17,6 +17,8 @@ const TITLE = 80;
 
 // Field kinds: a number is a text cap; "year" is a plausible year;
 // { oneOf, or } is a fixed choice; { list, chars } is a list of short strings.
+// `need` names the field an item cannot do without (default "title"): an item
+// with nothing there is dropped, so the page never draws a blank card.
 const SPEC = {
   timeline: {
     fields: { when: 40, title: TITLE, text: TEXT },
@@ -41,21 +43,25 @@ const SPEC = {
   tags: {
     list: "groups",
     max: 6,
+    need: "items",
     fields: { label: 60, items: { list: 12, chars: 40 } },
-    keep: (g) => g.items.length > 0,
     example: { type: "tags", title: "...", groups: [{ label: "...", items: ["...", "..."] }] },
     use: "for groups of skills or tools. For tools across several employers or projects, use one group per place, labelled with the place and its years.",
   },
   spans: {
     max: 10,
+    need: "label",
     fields: { label: 60, note: 160, from: "year", to: "year" },
-    // A bar needs a start. With no end it runs to now and is marked open.
-    finish: (i, now) => (i.from ? { ...i, to: Math.max(i.to ?? now, i.from + 1), open: i.to === null } : null),
+    // A bar needs a start. With no end it runs to today and is marked open.
+    // Every bar has some width.
+    finish: (i, today) =>
+      i.from ? { ...i, to: i.to === null ? Math.max(today, i.from + 0.25) : Math.max(i.to, i.from + 1), open: i.to === null } : null,
     example: { type: "spans", title: "...", items: [{ label: "Delhivery", from: 2022, to: 2025, note: "..." }] },
     use: 'draws bars on a year axis, for how long he was somewhere or used something. from and to are years from the profile; leave "to" out when it is still going. For a tool, "from" is the earliest stack or project that lists it and "to" is the latest; leave "to" out if a current engagement or ongoing project lists it.',
   },
   stats: {
     max: 4,
+    need: "value",
     fields: { value: 12, label: 60 },
     example: { type: "stats", title: "...", items: [{ value: "16", label: "years in software" }] },
     use: "for two to four numbers that appear in the profile.",
@@ -65,20 +71,23 @@ const SPEC = {
 export const VISUAL_TYPES = Object.keys(SPEC);
 
 const text = (v, max) => (typeof v === "string" || typeof v === "number" ? String(v).slice(0, max) : "");
-const year = (v, now) => {
+const year = (v, latest) => {
   const n = Number(v);
-  return v != null && v !== "" && Number.isFinite(n) && n >= 1990 && n <= now ? n : null;
+  return v != null && v !== "" && Number.isFinite(n) && n >= 1990 && n <= latest ? n : null;
 };
 
-function field(kind, v, now) {
+function field(kind, v, latest) {
   if (typeof kind === "number") return text(v, kind);
-  if (kind === "year") return year(v, now);
+  if (kind === "year") return year(v, latest);
   if (kind.oneOf) return kind.oneOf.includes(v) ? v : kind.or;
   return (Array.isArray(v) ? v.slice(0, kind.list) : []).map((x) => text(x, kind.chars)).filter(Boolean);
 }
 
-// `now` is the latest year a bar may reach: next year, so "to: this year" fits.
-export function readVisual(json, now = new Date().getFullYear() + 1) {
+// `now` is today's date. A year may be at most next year, so "to: this year"
+// fits; a bar that is still going ends at today, as a fraction of the year.
+export function readVisual(json, now = new Date()) {
+  const latest = now.getFullYear() + 1;
+  const today = now.getFullYear() + (now.getMonth() + 1) / 12;
   if (!json || typeof json !== "object" || Array.isArray(json) || !Object.hasOwn(SPEC, json.type)) return null;
   const spec = SPEC[json.type];
   const list = spec.list || "items";
@@ -87,9 +96,10 @@ export function readVisual(json, now = new Date().getFullYear() + 1) {
   for (const r of raw) {
     if (!r || typeof r !== "object") continue;
     let item = {};
-    for (const [name, kind] of Object.entries(spec.fields)) item[name] = field(kind, r[name], now);
-    if (spec.finish) item = spec.finish(item, now);
-    if (item && (!spec.keep || spec.keep(item))) items.push(item);
+    for (const [name, kind] of Object.entries(spec.fields)) item[name] = field(kind, r[name], latest);
+    if (!item[spec.need || "title"]?.length) continue;
+    if (spec.finish) item = spec.finish(item, today);
+    if (item) items.push(item);
   }
   if (!items.length) return null;
   return { type: json.type, title: text(json.title, TITLE), [list]: items };

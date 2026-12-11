@@ -6,6 +6,7 @@
 //
 //   segments  [{ type: "text", text } | { type: "viz", data } | { type: "pending" }]
 //             "pending" is a visual whose closing fence has not arrived yet.
+//             An answer that ends inside a visual gets a final "…" instead.
 //   clean     the answer as it should be kept in history: cleaned text, with
 //             valid visuals exactly as written and everything else dropped.
 //   done      true once the stream has finished. Until then, fragments that
@@ -14,10 +15,11 @@
 //             drop it (readVisual in visuals.js). Without it, any object
 //             that names a type is passed through as written.
 
-import { NOTE_LINE } from "./site-note.js"; // a line that talks about its own instructions
+import { withoutNoteSlips } from "./site-note.js"; // sentences that talk about its own instructions
 
 const OPEN = /```viz[^\n]*\n?/;
 const CLOSE = "```";
+const CUT = "…"; // shown where an answer was cut short
 
 // Slips the model sometimes makes, removed from text only (never from a visual).
 const PAIRED_TAG = /<([a-z_]{3,40})>[^<]{0,200}<\/\1>/g; // <some_tag>6</some_tag>
@@ -28,7 +30,7 @@ const HALF_FENCE = /`{1,3}(v(iz?)?)?$/;
 const SHORT_LAST_LINE = /\n[ \t]*(?=\S)[.,;:!?)\-–]*[a-z]{0,4}[.,;:!?)\-–]*[ \t]*$/; // might still grow
 const JUNK_LAST_LINE = /\n[ \t]*[.,;:!?)\-–]+[a-z]{0,4}[.,;:!?)\-–]*[ \t]*$/; // e.g. ".co"
 
-const cleanText = (text) => text.replace(PAIRED_TAG, "").replace(NOTE_LINE, "");
+const cleanText = (text) => withoutNoteSlips(text.replace(PAIRED_TAG, ""));
 const cleanTail = (text, done) =>
   text.replace(HALF_TAG, "").replace(HALF_FENCE, "").replace(done ? JUNK_LAST_LINE : SHORT_LAST_LINE, "");
 
@@ -54,8 +56,13 @@ export function parseAnswer(text, { done = false, read = asWritten } = {}) {
     if (i === 0) return addText(part, last);
     const end = part.indexOf(CLOSE);
     if (end === -1) {
-      // The visual is still arriving, or the stream ended in the middle of it.
+      // The visual is still arriving. If the stream ended in the middle of
+      // it, the half-drawn visual is dropped and the cut is marked.
       if (!done) segments.push({ type: "pending" });
+      else {
+        segments.push({ type: "text", text: CUT });
+        clean += ` ${CUT}`;
+      }
       return;
     }
     const data = parseVisual(part.slice(0, end), read);

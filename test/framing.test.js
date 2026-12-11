@@ -113,8 +113,20 @@ test("an answer cut off by the length allowance ends with a visible mark", async
 });
 
 test("lines that are not valid events are counted, not passed on", async () => {
-  const { text, stats } = await relay(["data: {broken\n\n", event("ok"), 'data: {"error":{"message":"overloaded"}}\n\n']);
+  const { text, stats } = await relay(["data: {broken\n\n", event("ok"), event("", { finish_reason: "stop" })]);
   assert.equal(text, "ok");
   assert.equal(stats.unparsed, 1);
+});
+
+test("an error from OpenRouter part-way through marks the answer as cut; one before any text sends nothing", async () => {
+  const failed = 'data: {"error":{"message":"overloaded"}}\n\n';
+  const { text, stats } = await relay([event("He built"), failed]);
+  assert.equal(text, "He built …");
   assert.ok(stats.error.includes("overloaded"));
+  assert.equal((await relay([failed])).text, "");
+});
+
+test("a last event with no newline after it, or no space after 'data:', still counts", async () => {
+  assert.equal((await relay([event("Hello"), event(" world").trimEnd()])).text, "Hello world");
+  assert.equal((await relay([`data:${JSON.stringify({ choices: [{ delta: { content: "tight" } }] })}\n\n`])).text, "tight");
 });

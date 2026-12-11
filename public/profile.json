@@ -114,6 +114,7 @@
       "stack": "Java, Spring Boot, Node.js, Go, Angular, iOS (Cordova, Objective-C), AWS, Cloud Foundry, Docker, Jenkins"
     }
   ],
+  "projects_note": "Nights and weekends, mostly. All use synthetic data.",
   "projects": [
     {
       "name": "Lightstreamer Workbench",
@@ -349,7 +350,7 @@
     "Predix Certified Developer"
   ],
   "detail": {
-    "note": "Extra depth for the bot.",
+    "note": "Extra depth for Wingman.",
     "career_shape": "Started in Chennai, India in 2010 as a software engineer at Capgemini on TNT Express systems. Moved to GE work in 2012 and relocated to Atlanta, GA in 2013 to work on site with GE Power. Grew from developer to technical lead to architect. Left consulting in 2021 for product companies (Vroom, Delhivery), then joined LTIMindtree in 2025.",
     "customer_facing_work": [
       "Gathered and documented requirements directly with customers and business users, and ran sprint planning with them",
@@ -555,7 +556,7 @@
       "what": "Field Vision, Field Time and Parts Track apps for field engineers; pod lead of eight",
       "when": "2017",
       "from": 2017,
-      "to": 2018,
+      "to": 2017,
       "tools": [
         "Java",
         "Spring Boot",

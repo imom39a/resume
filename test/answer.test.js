@@ -32,6 +32,20 @@ test("lines that talk about a site note are removed from text", () => {
   assert.equal(parse("He visited the site. Note the dates.").clean, "He visited the site. Note the dates.");
 });
 
+test("only the sentence that mentions the note goes; the rest of its paragraph stays", () => {
+  const r = parse("He led the rollout. I'll skip the site note, as asked. It cut turnaround by 80%.\nNext paragraph.");
+  assert.equal(r.clean, "He led the rollout. It cut turnaround by 80%.\nNext paragraph.");
+  assert.equal(parse("[Site note, not from the visitor. AUDIENCE: a CTO. Be brief.]\nHe built it.").clean, "He built it.");
+});
+
+test("an answer that ends in the middle of a visual shows that it was cut", () => {
+  const cut = 'Plan:\n```viz\n{"type":"steps","items":[{"title":"Da';
+  assert.deepEqual(kinds(parse(cut, false)), ["text", "pending"]);
+  const r = parse(cut);
+  assert.deepEqual(texts(r), ["Plan:", "…"]);
+  assert.equal(r.clean, "Plan:\n …");
+});
+
 test("the site-note rule never deletes a visual", () => {
   const viz = '```viz\n{"type":"cards","items":[{"title":"Site note","text":"a site note on the building site"}]}\n```';
   const r = parse(`Intro.\n${viz}`);
@@ -69,14 +83,6 @@ test("broken and unknown visuals are dropped without leaking their code", () => 
     assert.ok(!r.clean.includes("```"), bad);
     assert.ok(!r.clean.includes("iframe"), bad);
   }
-});
-
-test("an unfinished visual shows as pending while streaming and is dropped at the end", () => {
-  const cut = 'Plan:\n```viz\n{"type":"steps","items":[{"title":"Da';
-  assert.deepEqual(kinds(parse(cut, false)), ["text", "pending"]);
-  const r = parse(cut, true);
-  assert.deepEqual(kinds(r), ["text"]);
-  assert.equal(r.clean, "Plan:");
 });
 
 test("a fence that has only half arrived is not shown as text", () => {

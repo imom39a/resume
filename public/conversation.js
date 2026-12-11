@@ -14,12 +14,16 @@
 //       and resolves { ok: false, busy: true }.
 //   talk.record(question, answer)
 //       Remembers an exchange that happened without Wingman (a section).
+//       One recorded while an answer is in flight is remembered after it,
+//       so the history stays in the order the visitor saw things.
 //   talk.busy
 //       True while an answer is in flight. onBusy(true|false) fires on change.
 //
 //   post(payload) -> async iterable of text chunks. The adapter: viaFetch(url)
 //   on the page, a fake in tests. To give the visitor a reason, it throws an
-//   error carrying `visitorMessage`.
+//   error carrying `visitorMessage`. viaFetch gives up, and says so, when
+//   nothing arrives for `idleMs`, so a stalled answer never leaves Wingman
+//   busy for good.
 import { parseAnswer } from "./answer.js";
 import { fitHistory } from "./limits.js";
 import { readVisual } from "./visuals.js";
@@ -30,6 +34,7 @@ const PINNED_MODES = ["fit", "deploy"];
 
 export function createConversation({ post, onBusy = () => {} }) {
   const history = [];
+  const waiting = []; // exchanges recorded while an answer is in flight
   let busy = false;
   const setBusy = (now) => { busy = now; onBusy(now); };
 
@@ -37,7 +42,7 @@ export function createConversation({ post, onBusy = () => {} }) {
     get busy() { return busy; },
 
     record(question, answer) {
-      history.push({ role: "user", content: question }, { role: "assistant", content: answer });
+      (busy ? waiting : history).push({ role: "user", content: question }, { role: "assistant", content: answer });
     },
 
     async send(text, { mode = "chat", audience } = {}, onAnswer = () => {}) {
@@ -59,20 +64,41 @@ export function createConversation({ post, onBusy = () => {} }) {
       } catch (e) {
         return { ok: false, error: typeof e?.visitorMessage === "string" ? e.visitorMessage : "" };
       } finally {
+        history.push(...waiting.splice(0));
         setBusy(false);
       }
     },
   };
 }
 
-// The real adapter: POSTs to the chat endpoint and yields the answer as it streams.
-export const viaFetch = (url, fetchFn = (...a) => fetch(...a)) =>
+const STALLED = "Wingman went quiet. Please ask again.";
+
+// The real adapter: POSTs to the chat endpoint and yields the answer as it
+// streams. If nothing arrives for `idleMs` (no reply, or a gap mid-answer),
+// the request is dropped and the visitor is told.
+export const viaFetch = (url, fetchFn = (...a) => fetch(...a), { idleMs = 30_000 } = {}) =>
   async function* post(payload) {
-    const res = await fetchFn(url, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(payload),
-    });
+    const stop = new AbortController();
+    let timer;
+    const within = (promise) =>
+      Promise.race([
+        promise,
+        new Promise((_, fail) => {
+          timer = setTimeout(() => {
+            fail(Object.assign(new Error("chat stalled"), { visitorMessage: STALLED }));
+            stop.abort();
+          }, idleMs);
+        }),
+      ]).finally(() => clearTimeout(timer));
+
+    const res = await within(
+      fetchFn(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: stop.signal,
+      }),
+    );
     if (!res.ok || !res.body) {
       // Only "slow down" (429) carries a sentence written for the visitor.
       const said = res.status === 429 ? (await res.json().catch(() => ({}))).error : "";
@@ -81,7 +107,7 @@ export const viaFetch = (url, fetchFn = (...a) => fetch(...a)) =>
     const reader = res.body.getReader();
     const dec = new TextDecoder();
     for (;;) {
-      const { done, value } = await reader.read();
+      const { done, value } = await within(reader.read());
       if (done) return;
       yield dec.decode(value, { stream: true });
     }

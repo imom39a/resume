@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+import { years } from "../public/queries.js";
+
 const profile = JSON.parse(read("public/profile.json"));
 
 test("every 'N years' on the static page matches the profile", () => {
@@ -21,4 +23,19 @@ test("the scripts take the years from the profile instead of repeating them", ()
 
 test("counts shown in the sidebar are not written into the page", () => {
   assert.ok(!/\d+ stops/.test(read("public/index.html")));
+});
+
+test("counts quoted in the pitch match what the profile lists", () => {
+  const proofs = profile.fde.pitch.map((p) => p.proof);
+  const projects = proofs.map((p) => p.match(/^(\d+) side projects$/)).find(Boolean);
+  assert.ok(projects, "the pitch quotes the number of side projects");
+  assert.equal(Number(projects[1]), profile.projects.length);
+});
+
+test("each engagement's bar years agree with its written dates", () => {
+  for (const s of profile.stacks) {
+    const written = years(s.when);
+    assert.equal(s.from, written.from, s.where);
+    assert.equal(s.to, written.to, s.where);
+  }
 });

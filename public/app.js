@@ -2,6 +2,7 @@
 // profile.json with no AI call; typed questions go to /api/chat.
 import { parseAnswer } from "/answer.js";
 import { MAX_CHARS } from "/limits.js";
+import { readMarkdown, sameHostAs } from "/markdown.js";
 import { createConversation, viaFetch } from "/conversation.js";
 import { readVisual } from "/visuals.js";
 import { baseSkill, careerSpans, usedIn } from "/queries.js";
@@ -13,7 +14,24 @@ const form = $("form");
 const send = $("send");
 const modetag = $("modetag");
 
-const profile = await fetch("/profile.json").then((r) => r.json());
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+
+// Everything on the page comes from the profile. If it cannot be loaded, say
+// so instead of leaving a page of buttons that do nothing.
+const profile = await fetch("/profile.json")
+  .then((r) => (r.ok ? r.json() : null))
+  .catch(() => null);
+if (!profile) {
+  thread.append(el("div", "msg answer error", "This page could not load Vinoth's profile. Please refresh to try again."));
+  form.hidden = true;
+  throw new Error("profile.json could not be loaded");
+}
+
 let audience = "recruiter";
 let mode = "chat";
 // History, trimming and "is Wingman busy" live in conversation.js.
@@ -22,6 +40,8 @@ const talk = createConversation({
   onBusy(now) {
     send.disabled = now;
     document.body.classList.toggle("busy", now);
+    // Screen readers hear that an answer started and finished, not every word as it streams.
+    $("live").textContent = now ? "Wingman is answering." : "Wingman has answered.";
   },
 });
 
@@ -30,12 +50,12 @@ const MODES = {
   fit: { label: "Fit report", hint: "Paste the job description here…" },
 };
 
-function el(tag, cls, text) {
-  const n = document.createElement(tag);
-  if (cls) n.className = cls;
-  if (text != null) n.textContent = text;
-  return n;
-}
+// Links in an answer may only go where the profile's own links go.
+const allowLink = sameHostAs([...profile.links.map((l) => l.url), ...profile.projects.map((p) => p.url).filter(Boolean)]);
+
+// Scrolls a node into view, smoothly unless the visitor asked for less motion.
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const show = (node, block = "start") => node.scrollIntoView({ block, behavior: calm.matches ? "auto" : "smooth" });
 
 // ---------- sidebar ----------
 $("avatar").textContent = profile.initials;
@@ -77,7 +97,7 @@ function fit() {
 function focusOn(q, a) {
   latest = [q, a];
   fit();
-  q.scrollIntoView({ block: "start", behavior: "smooth" });
+  show(q);
 }
 function add(node) {
   document.querySelector(".main").classList.add("started");
@@ -95,68 +115,66 @@ function nudge(text = "One moment, Wingman is still answering…") {
 }
 function addUser(text) {
   const n = el("div", "msg user", text);
-  if (text.length > 400) n.classList.add("long");
+  // A long message (a pasted job post) is folded; tap it to read it all.
+  if (text.length > 400) {
+    n.classList.add("long");
+    press(n, () => n.setAttribute("aria-expanded", String(!n.classList.toggle("long"))));
+    n.setAttribute("aria-expanded", "false");
+    n.title = "Show all of it";
+  }
   return add(n);
 }
-function addBot(lead) {
-  const n = el("div", "msg bot");
+function addAnswer(lead) {
+  const n = el("div", "msg answer");
   if (lead) n.append(el("p", "lead", lead));
   return add(n);
 }
 
-// Small, safe markdown: paragraphs, "- " bullets and **bold**. Built with
-// DOM nodes only, so model output can never inject HTML.
-function inline(parent, text) {
-  text.split(/(\*\*[^*]+\*\*)/).forEach((part) => {
-    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) parent.append(el("strong", "", part.slice(2, -2)));
-    else if (part) links(parent, part);
-  });
-}
-// [label](https://…) becomes a link; anything else stays plain text.
-function links(parent, text) {
-  text.split(/(\[[^\]]+\]\(https:\/\/[^\s)]+\))/).forEach((part) => {
-    const m = part.match(/^\[([^\]]+)\]\((https:\/\/[^\s)]+)\)$/);
-    if (!m) return void (part && parent.append(part));
-    const a = el("a", "", m[1]);
-    a.href = m[2]; a.target = "_blank"; a.rel = "noopener";
-    parent.append(a);
-  });
-}
+// Draws markdown (see markdown.js) with DOM nodes only.
 function appendMarkdown(node, text) {
-  let list = null;
-  for (const raw of text.split("\n")) {
-    const line = raw.trim();
-    if (!line) { list = null; continue; }
-    const bullet = line.match(/^[-*•]\s+(.*)/);
-    if (bullet) {
-      if (!list) { list = el("ul"); node.append(list); }
-      inline(list.appendChild(el("li")), bullet[1]);
-    } else {
-      list = null;
-      inline(node.appendChild(el("p")), line.replace(/^#+\s*/, ""));
+  const fill = (parent, parts) => {
+    for (const p of parts) {
+      if ("bold" in p) parent.append(el("strong", "", p.bold));
+      else if ("link" in p) {
+        const a = el("a", "", p.link);
+        a.href = p.href; a.target = "_blank"; a.rel = "noopener";
+        parent.append(a);
+      } else parent.append(p.text);
+    }
+  };
+  for (const block of readMarkdown(text, { allowLink })) {
+    if (block.type === "p") fill(node.appendChild(el("p")), block.parts);
+    else {
+      const ul = node.appendChild(el("ul"));
+      for (const item of block.items) fill(ul.appendChild(el("li")), item);
     }
   }
 }
 
 // ---------- visuals ----------
-// The AI may include a ```viz block holding JSON. visuals.js turns it into
-// plain, capped data (or drops it); the fixed layouts below draw that data
-// with text nodes only, so a visual can never carry HTML or scripts.
-// Every item in a visual can be tapped to ask a follow-up about it.
-function tap(node, question, pick) {
-  node.classList.add("tap");
+// Wingman may include a visual in an answer (a ```viz block holding JSON).
+// visuals.js turns it into plain, capped data (or drops it); the fixed
+// layouts below draw that data with text nodes only, so a visual can never
+// carry HTML or scripts.
+
+// Makes any node work as a button, by mouse and by keyboard.
+function press(node, go) {
   node.tabIndex = 0;
   node.setAttribute("role", "button");
-  const go = () => {
-    if (pick) return pick();
-    const slot = slotNear(node);
-    return slot ? slot.ask(question) : ask(question, "chat");
-  };
   node.onclick = go;
   node.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
   return node;
 }
-const VIZ = {
+// Every item in a visual can be tapped to ask a follow-up about it.
+function tap(node, question, pick) {
+  node.classList.add("tap");
+  return press(node, () => {
+    if (pick) return pick();
+    const slot = slotNear(node);
+    return slot ? slot.ask(question) : ask(question, "chat");
+  });
+}
+const LAYOUTS = {
   cards(d) {
     const box = el("div", "cards");
     for (const i of d.items) {
@@ -179,21 +197,27 @@ const VIZ = {
   steps(d) {
     const box = el("ol", "steps");
     for (const i of d.items) {
-      const li = el("li");
-      li.append(el("h3", "", i.title), el("p", "", i.text));
-      if (i.proof) li.append(el("div", "proofline", i.proof));
-      box.append(tap(li, `Go deeper on "${i.title}". What exactly would he do, and where has he done it before?`));
+      // The list item stays a list item; the button is the box inside it.
+      const step = el("div", "step");
+      step.append(el("h3", "", i.title), el("p", "", i.text));
+      if (i.proof) step.append(el("div", "proofline", i.proof));
+      tap(step, `Go deeper on "${i.title}". What exactly would he do, and where has he done it before?`);
+      box.appendChild(el("li")).append(step);
     }
     return box;
   },
   checklist(d) {
     const box = el("ul", "check");
     for (const i of d.items) {
-      const li = el("li", i.status);
+      const point = el("div", `point ${i.status}`);
       const body = el("div");
       body.append(el("strong", "", i.title), el("p", "", i.text));
-      li.append(el("span", "mark", { match: "✓", partial: "~", gap: "!" }[i.status]), body);
-      box.append(tap(li, `Explain this point in more detail: ${i.title}.`));
+      const mark = el("span", "mark", { match: "✓", partial: "~", gap: "!" }[i.status]);
+      mark.setAttribute("role", "img");
+      mark.setAttribute("aria-label", { match: "Match:", partial: "Partial match:", gap: "Gap:" }[i.status]);
+      point.append(mark, body);
+      tap(point, `Explain this point in more detail: ${i.title}.`);
+      box.appendChild(el("li")).append(point);
     }
     return box;
   },
@@ -250,24 +274,36 @@ const VIZ = {
   },
 };
 // Draws one visual from data that readVisual has already checked.
-function buildViz(d) {
-  const wrap = el("div", "viz");
-  if (d.title) wrap.append(el("div", "viz-title", d.title));
-  wrap.append(VIZ[d.type](d), el("div", "viz-hint", "Tap anything to dig in"));
+function drawVisual(d) {
+  const wrap = el("div", "visual");
+  if (d.title) wrap.append(el("div", "visual-title", d.title));
+  wrap.append(LAYOUTS[d.type](d), el("div", "visual-hint", "Tap anything to dig in"));
   return wrap;
 }
 // Draws the pieces of an answer (see answer.js), which may still be streaming.
+// Each piece has its own box, and only the pieces that changed since the last
+// call are redrawn: text the visitor has selected, or a visual they are
+// tabbing through, stays put while the end of the answer keeps growing.
+const drawn = new WeakMap();
 function draw(node, segments) {
-  node.replaceChildren();
-  for (const s of segments) {
-    if (s.type === "text") appendMarkdown(node, s.text);
-    else if (s.type === "pending") node.append(el("div", "viz-wait", "Drawing…"));
-    else node.append(buildViz(s.data));
-  }
+  const before = drawn.get(node) || [];
+  const now = segments.map((s) => JSON.stringify(s));
+  if (!before.length) node.replaceChildren();
+  segments.forEach((s, i) => {
+    if (before[i] === now[i]) return;
+    const box = el("div", "piece");
+    if (s.type === "text") appendMarkdown(box, s.text);
+    else if (s.type === "pending") box.append(el("div", "visual-wait", "Drawing…"));
+    else box.append(drawVisual(s.data));
+    if (node.children[i]) node.children[i].replaceWith(box);
+    else node.append(box);
+  });
+  while (node.children.length > now.length) node.lastChild.remove();
+  drawn.set(node, now);
 }
 
 // ---------- answers that need no AI ----------
-const LOCAL = {
+const SECTIONS = {
   why: {
     q: "Why would he be a good forward deployed engineer?",
     render(n) {
@@ -285,12 +321,12 @@ const LOCAL = {
     q: "Walk me through his experience.",
     render(n) {
       const jobs = [];
-      const chart = VIZ.spans(
+      const chart = LAYOUTS.spans(
         readVisual({ type: "spans", items: careerSpans(profile) }),
-        (i) => jobs[i].scrollIntoView({ block: "start", behavior: "smooth" }),
+        (i) => show(jobs[i]),
       );
-      const wrap = el("div", "viz");
-      wrap.append(chart, el("div", "viz-hint", "Tap a bar to jump to that job"));
+      const wrap = el("div", "visual");
+      wrap.append(chart, el("div", "visual-hint", "Tap a bar to jump to that job"));
       n.append(wrap);
       for (const j of profile.experience) {
         const b = el("div", "job");
@@ -312,7 +348,7 @@ const LOCAL = {
   projects: {
     q: "Show me his AI projects.",
     render(n) {
-      n.append(el("p", "lead", "Nights and weekends, mostly. All use synthetic data."));
+      n.append(el("p", "lead", profile.projects_note));
       const cards = el("div", "cards");
       for (const p of profile.projects) {
         const c = el("div", "card");
@@ -336,7 +372,7 @@ const LOCAL = {
       const detail = el("div", "skill-detail has-story");
       detail.hidden = true;
 
-      const show = (skill, found, chipNode) => {
+      const open = (skill, found, chipNode) => {
         chipNode.closest(".group").after(detail);
         detail.hidden = false;
         detail.replaceChildren(el("h4", "", skill));
@@ -354,17 +390,21 @@ const LOCAL = {
         const slot = storySlot(baseSkill(skill));
         more.onclick = () => slot.ask(`Where and how has he used ${baseSkill(skill)}?`);
         detail.append(more, slot.node);
-        detail.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        show(detail, "nearest");
       };
       const chip = (skill) => {
         const found = usedIn(profile, skill);
         const b = el("button", "tag", skill);
         b.type = "button";
         if (found.length) b.append(el("span", "count", String(found.length)));
+        b.setAttribute("aria-pressed", "false");
         b.onclick = () => {
-          groups.querySelectorAll(".tag.on").forEach((x) => x.classList.remove("on"));
+          // Picking another skill would throw away a story that is still arriving.
+          if (talk.busy && detail.querySelector(".typing")) return nudge();
+          groups.querySelectorAll(".tag.on").forEach((x) => { x.classList.remove("on"); x.setAttribute("aria-pressed", "false"); });
           b.classList.add("on");
-          show(skill, found, b);
+          b.setAttribute("aria-pressed", "true");
+          open(skill, found, b);
         };
         return b;
       };
@@ -391,18 +431,18 @@ const LOCAL = {
 
 // A section is shown once; asking for it again scrolls back to it.
 const shown = {};
-function showLocal(key) {
+function showSection(key) {
   if (shown[key]?.isConnected) {
     const n = shown[key];
-    n.scrollIntoView({ block: "start", behavior: "smooth" });
+    show(n);
     n.classList.remove("flash");
     void n.offsetWidth;
     n.classList.add("flash");
     return;
   }
-  const item = LOCAL[key];
+  const item = SECTIONS[key];
   const q = addUser(item.q);
-  const a = addBot();
+  const a = addAnswer();
   item.render(a);
   shown[key] = q;
   focusOn(q, a);
@@ -413,13 +453,16 @@ function showLocal(key) {
 // Streams one answer into `target`. Returns true when an answer arrived.
 async function stream(text, target, useMode, onGrow) {
   target.classList.add("typing");
+  target.setAttribute("aria-busy", "true");
   const sent = await talk.send(text, { mode: useMode, audience }, (segments) => {
     draw(target, segments);
     onGrow?.();
   });
   target.classList.remove("typing");
+  target.removeAttribute("aria-busy");
   if (!sent.ok) {
     target.classList.add("error");
+    drawn.delete(target);
     target.textContent = sent.error || "Wingman is taking a nap. The section buttons still work without him.";
   }
   onGrow?.();
@@ -431,9 +474,9 @@ async function ask(text, useMode = mode) {
   if (!text.trim()) return;
   if (talk.busy) return nudge();
   const q = addUser(text);
-  const bot = addBot();
-  focusOn(q, bot);
-  await stream(text, bot, useMode, fit);
+  const answer = addAnswer();
+  focusOn(q, answer);
+  await stream(text, answer, useMode, fit);
 }
 
 // ---------- stories ----------
@@ -443,8 +486,9 @@ async function ask(text, useMode = mode) {
 //
 //   slot.ask(question, { label, showQuestion })  asks Wingman here; resolves true on an answer
 //   slot.followUp(text, quote)                   a visitor's follow-up, typed in the main input
-//   slot.standIn(content)                        shows `content` in place of a missing answer
-//   slot.answered                                true once it holds a good answer
+//   slot.standIn(content, retry)                 shows `content` in place of a missing answer,
+//                                                with a button that calls retry()
+//   slot.answered                                true once it holds a good answer or a stand-in
 //   slot.topic                                   what the story is about, for the reply bar
 const slots = new WeakMap();
 // The story a tapped item belongs to: the one it sits in, or its card's own.
@@ -467,7 +511,7 @@ function storySlot(topic) {
       }
       const q = showQuestion ? node.appendChild(el("div", "story-q", label)) : node.parentElement;
       const a = node.appendChild(el("div", "story-a"));
-      q.scrollIntoView({ block: "start", behavior: "smooth" });
+      show(q);
       const ok = await stream(text, a, "chat");
       if (slot.answered) node.append(followUpButton(slot));
       return ok;
@@ -475,10 +519,14 @@ function storySlot(topic) {
     followUp(text, quote) {
       return slot.ask(`${quote ? `About this part of your answer: "${quote}"\n` : ""}Follow-up on ${topic}: ${text}`, { label: text });
     },
-    standIn(content) {
-      const stand = el("div", "story-a");
-      stand.append(content);
+    standIn(content, retry) {
+      const stand = el("div", "story-a stand-in");
+      const again = el("button", "askmore", "Ask Wingman again →");
+      again.type = "button";
+      again.onclick = retry;
+      stand.append(el("p", "stand-in-note", "Wingman could not answer just now. From his resume:"), content, again);
       node.replaceChildren(stand);
+      node.hidden = false;
     },
   };
   slots.set(node, slot);
@@ -507,15 +555,19 @@ function storyButton(label, question, fallback, topic) {
   const sync = () => {
     if (slot.node.hidden && replyTo?.slot === slot) setReply(null);
     b.textContent = slot.node.hidden ? label : "Hide the story";
+    b.setAttribute("aria-expanded", String(!slot.node.hidden));
     wrap.closest(".card")?.classList.toggle("open", !slot.node.hidden);
   };
+  const tell = () => {
+    if (talk.busy) return nudge();
+    slot.node.replaceChildren();
+    slot.ask(question, { showQuestion: false }).then((ok) => { if (!ok && fallback) slot.standIn(fallback(), tell); });
+    sync();
+  };
+  b.setAttribute("aria-expanded", "false");
   b.onclick = () => {
-    if (slot.answered) slot.node.hidden = !slot.node.hidden;
-    else {
-      if (talk.busy) return nudge();
-      slot.node.replaceChildren();
-      slot.ask(question, { showQuestion: false }).then((ok) => { if (!ok && fallback) slot.standIn(fallback()); });
-    }
+    if (!slot.answered) return tell();
+    slot.node.hidden = !slot.node.hidden;
     sync();
   };
   wrap.append(b, slot.node);
@@ -566,7 +618,11 @@ function grow() {
   input.style.height = "auto";
   input.style.height = `${input.scrollHeight}px`;
 }
-input.addEventListener("input", grow);
+input.addEventListener("input", () => {
+  grow();
+  // The field stops accepting text at the limit; say so, so a long paste is not cut silently.
+  if (input.value.length >= MAX_CHARS) nudge(`That is the most Wingman can read at once (${MAX_CHARS.toLocaleString("en")} characters). Anything after it was left out.`);
+});
 input.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
 });
@@ -592,15 +648,18 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   if (b.dataset.audience) {
     audience = b.dataset.audience;
-    document.querySelectorAll("[data-audience]").forEach((x) => x.classList.toggle("on", x === b));
-  } else if (b.dataset.local) showLocal(b.dataset.local);
+    document.querySelectorAll("[data-audience]").forEach((x) => {
+      x.classList.toggle("on", x === b);
+      x.setAttribute("aria-pressed", String(x === b));
+    });
+  } else if (b.dataset.section) showSection(b.dataset.section);
   else if (b.dataset.ask) ask(b.dataset.ask, b.dataset.mode || "chat");
   else if (b.dataset.mode) setMode(b.dataset.mode);
 });
 
 // Opening message
 addEventListener("resize", fit);
-const hello = addBot();
+const hello = addAnswer();
 document.querySelector(".main").classList.remove("started");
 const opening = `${profile.fde.summary}\n\nI'm **Wingman**, the AI that has sat next to him through ${profile.years} years of projects. I'll talk him up, but I won't lie for him. Ask about a project, hand over a problem you'd want him on, or tap a button below.`;
 draw(hello, parseAnswer(opening, { done: true }).segments);

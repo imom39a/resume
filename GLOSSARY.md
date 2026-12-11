@@ -30,7 +30,7 @@ _Avoid_: Tab, page, local answer
 
 **Engagement**:
 A period of work for one employer or client, with the tools used there.
-_Avoid_: Stack, job, gig
+_Avoid_: Job, gig
 
 **Side project**:
 Something Vinoth built outside paid work, shown under AI projects.
@@ -44,7 +44,7 @@ _Avoid_: Chat log, feed
 
 **Conversation**:
 Everything a visitor and Wingman have said to each other, in the thread and in stories, as Wingman remembers it.
-_Avoid_: History, session, context
+_Avoid_: Session, context
 
 **Pin**:
 A job post or problem that stays in the conversation however long it gets.
