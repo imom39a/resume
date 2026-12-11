@@ -2,6 +2,8 @@
 
 Vinoth's profile site with Wingman, an AI that answers questions about his work. One Cloudflare Worker serves the static page and relays chat to OpenRouter.
 
+How it works end to end, with diagrams, and how new content gets in: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ## Where things live
 
 | Thing | Where |
