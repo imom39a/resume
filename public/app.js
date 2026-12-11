@@ -1,7 +1,8 @@
 // The resume that talks back. Sidebar buttons and some chips answer from
 // profile.json with no AI call; typed questions go to /api/chat.
 import { parseAnswer } from "/answer.js";
-import { fitHistory, MAX_CHARS } from "/limits.js";
+import { MAX_CHARS } from "/limits.js";
+import { createConversation, viaFetch } from "/conversation.js";
 import { readVisual } from "/visuals.js";
 import { baseSkill, careerSpans, usedIn } from "/queries.js";
 
@@ -13,10 +14,16 @@ const send = $("send");
 const modetag = $("modetag");
 
 const profile = await fetch("/profile.json").then((r) => r.json());
-const history = []; // what the AI sees
 let audience = "recruiter";
 let mode = "chat";
-let busy = false;
+// History, trimming and "is Wingman busy" live in conversation.js.
+const talk = createConversation({
+  post: viaFetch("/api/chat"),
+  onBusy(now) {
+    send.disabled = now;
+    document.body.classList.toggle("busy", now);
+  },
+});
 
 const MODES = {
   deploy: { label: "Give him your problem", hint: "Describe a customer problem in a few sentences…" },
@@ -249,17 +256,14 @@ function buildViz(d) {
   wrap.append(VIZ[d.type](d), el("div", "viz-hint", "Tap anything to dig in"));
   return wrap;
 }
-// Draws an answer, which may still be streaming, and returns the cleaned text
-// to remember. What counts as text, a visual or junk is decided in answer.js.
-function renderAnswer(node, text, done = true) {
-  const { segments, clean } = parseAnswer(text, { done, read: readVisual });
+// Draws the pieces of an answer (see answer.js), which may still be streaming.
+function draw(node, segments) {
   node.replaceChildren();
   for (const s of segments) {
     if (s.type === "text") appendMarkdown(node, s.text);
     else if (s.type === "pending") node.append(el("div", "viz-wait", "Drawing…"));
     else node.append(buildViz(s.data));
   }
-  return clean;
 }
 
 // ---------- answers that need no AI ----------
@@ -404,60 +408,30 @@ function showLocal(key) {
   item.render(a);
   shown[key] = q;
   focusOn(q, a);
-  history.push({ role: "user", content: item.q }, { role: "assistant", content: `(The page showed the visitor the "${key}" section of the profile.)` });
+  talk.record(item.q, `(The page showed the visitor the "${key}" section of the profile.)`);
 }
 
 // ---------- AI ----------
 // Streams one answer into `target`. Returns true when an answer arrived.
 async function stream(text, target, useMode, onGrow) {
-  // A job post or a problem is what the rest of the conversation is about, so
-  // it is pinned: history trimming never drops it (see limits.js).
-  const question = { role: "user", content: text, pinned: useMode === "fit" || useMode === "deploy" };
-  busy = true;
-  send.disabled = true;
-  document.body.classList.add("busy");
   target.classList.add("typing");
-  let answer = "";
-  try {
-    const res = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ messages: fitHistory([...history, question]), mode: useMode, audience }),
-    });
-    if (!res.ok || !res.body) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(res.status === 429 ? err.error : "");
-    }
-    const reader = res.body.getReader();
-    const dec = new TextDecoder();
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      answer += dec.decode(value, { stream: true });
-      renderAnswer(target, answer, false);
-      onGrow?.();
-    }
-    const clean = renderAnswer(target, answer, true);
-    if (!clean) throw new Error("");
-    history.push(question, { role: "assistant", content: clean });
-    return true;
-  } catch (e) {
-    target.classList.add("error");
-    target.textContent = e.message || "Wingman is taking a nap. The section buttons still work without him.";
-    return false;
-  } finally {
-    target.classList.remove("typing");
-    busy = false;
-    send.disabled = false;
-    document.body.classList.remove("busy");
+  const sent = await talk.send(text, { mode: useMode, audience }, (segments) => {
+    draw(target, segments);
     onGrow?.();
+  });
+  target.classList.remove("typing");
+  if (!sent.ok) {
+    target.classList.add("error");
+    target.textContent = sent.error || "Wingman is taking a nap. The section buttons still work without him.";
   }
+  onGrow?.();
+  return sent.ok;
 }
 
 // Answer at the end of the conversation.
 async function ask(text, useMode = mode) {
   if (!text.trim()) return;
-  if (busy) return nudge();
+  if (talk.busy) return nudge();
   const q = addUser(text);
   const bot = addBot();
   focusOn(q, bot);
@@ -466,7 +440,7 @@ async function ask(text, useMode = mode) {
 
 // Answer inside the card the visitor is looking at.
 async function askInto(slot, text, showQuestion = true, label = text) {
-  if (busy) return nudge();
+  if (talk.busy) return nudge();
   slot.hidden = false;
   slot.querySelector(".followup")?.remove();
   // Clear an earlier failed attempt (its question and error), keeping good answers.
@@ -508,7 +482,7 @@ function storyButton(label, question, fallback, topic) {
   };
   b.onclick = () => {
     if (!slot.querySelector(".story-a:not(.error)")) {
-      if (busy) return nudge();
+      if (talk.busy) return nudge();
       slot.replaceChildren();
       askInto(slot, question, false)?.then((ok) => { if (ok || !fallback) return;
         const stand = el("div", "story-a");
@@ -574,7 +548,7 @@ form.addEventListener("submit", (e) => {
   e.preventDefault();
   const text = input.value.trim();
   if (!text) return;
-  if (busy) return nudge();
+  if (talk.busy) return nudge();
   input.value = "";
   grow();
   if (replyTo) {
@@ -605,4 +579,5 @@ document.addEventListener("click", (e) => {
 addEventListener("resize", fit);
 const hello = addBot();
 document.querySelector(".main").classList.remove("started");
-renderAnswer(hello, `${profile.fde.summary}\n\nI'm **Wingman**, the AI that has sat next to him through ${profile.years} years of projects. I'll talk him up, but I won't lie for him. Ask about a project, hand over a problem you'd want him on, or tap a button below.`);
+const opening = `${profile.fde.summary}\n\nI'm **Wingman**, the AI that has sat next to him through ${profile.years} years of projects. I'll talk him up, but I won't lie for him. Ask about a project, hand over a problem you'd want him on, or tap a button below.`;
+draw(hello, parseAnswer(opening, { done: true }).segments);
