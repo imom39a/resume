@@ -14,7 +14,7 @@ test("every 'N years' on the static page matches the profile", () => {
 });
 
 test("the scripts take the years from the profile instead of repeating them", () => {
-  for (const file of ["public/app.js", "src/worker.js"]) {
+  for (const file of ["public/app.js", "src/worker.js", "src/framing.js"]) {
     assert.ok(!new RegExp(`\\b${profile.years} years`, "i").test(read(file)), file);
   }
 });

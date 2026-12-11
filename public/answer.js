@@ -14,12 +14,13 @@
 //             drop it (readVisual in visuals.js). Without it, any object
 //             that names a type is passed through as written.
 
+import { NOTE_LINE } from "./site-note.js"; // a line that talks about its own instructions
+
 const OPEN = /```viz[^\n]*\n?/;
 const CLOSE = "```";
 
 // Slips the model sometimes makes, removed from text only (never from a visual).
 const PAIRED_TAG = /<([a-z_]{3,40})>[^<]{0,200}<\/\1>/g; // <some_tag>6</some_tag>
-const NOTE_LINE = /^.*\b(site note|bracketed note)\b.*\n?/gim; // talks about its own instructions
 
 // Fragments at the very end of the answer.
 const HALF_TAG = /<\/?[a-z_]{0,40}$/;
