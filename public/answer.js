@@ -2,7 +2,7 @@
 // streaming) into pieces the page can draw, plus the cleaned text to remember.
 // Plain text in, plain data out: no DOM, so it runs under `npm test`.
 //
-//   parseAnswer(text, { done, types }) -> { segments, clean }
+//   parseAnswer(text, { done, read }) -> { segments, clean }
 //
 //   segments  [{ type: "text", text } | { type: "viz", data } | { type: "pending" }]
 //             "pending" is a visual whose closing fence has not arrived yet.
@@ -10,7 +10,9 @@
 //             valid visuals exactly as written and everything else dropped.
 //   done      true once the stream has finished. Until then, fragments that
 //             might still turn into something are held back rather than shown.
-//   types     the visual types the page can draw; any other type is dropped.
+//   read      turns a visual's parsed JSON into the data to draw, or null to
+//             drop it (readVisual in visuals.js). Without it, any object
+//             that names a type is passed through as written.
 
 const OPEN = /```viz[^\n]*\n?/;
 const CLOSE = "```";
@@ -29,14 +31,13 @@ const cleanText = (text) => text.replace(PAIRED_TAG, "").replace(NOTE_LINE, "");
 const cleanTail = (text, done) =>
   text.replace(HALF_TAG, "").replace(HALF_FENCE, "").replace(done ? JUNK_LAST_LINE : SHORT_LAST_LINE, "");
 
-function readVisual(json, types) {
-  let data;
-  try { data = JSON.parse(json); } catch { return null; }
-  if (!data || typeof data !== "object" || Array.isArray(data) || typeof data.type !== "string") return null;
-  return !types || types.includes(data.type) ? data : null;
+const asWritten = (data) =>
+  data && typeof data === "object" && !Array.isArray(data) && typeof data.type === "string" ? data : null;
+function parseVisual(json, read) {
+  try { return read(JSON.parse(json)); } catch { return null; }
 }
 
-export function parseAnswer(text, { done = false, types } = {}) {
+export function parseAnswer(text, { done = false, read = asWritten } = {}) {
   const segments = [];
   let clean = "";
   const addText = (raw, isTail) => {
@@ -56,7 +57,7 @@ export function parseAnswer(text, { done = false, types } = {}) {
       if (!done) segments.push({ type: "pending" });
       return;
     }
-    const data = readVisual(part.slice(0, end), types);
+    const data = parseVisual(part.slice(0, end), read);
     if (data) {
       segments.push({ type: "viz", data });
       clean += `\`\`\`viz\n${part.slice(0, end)}${CLOSE}`;

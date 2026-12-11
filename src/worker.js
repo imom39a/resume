@@ -2,6 +2,7 @@
 // The page never sees the OpenRouter key: it lives here as a Worker secret.
 import profile from "../public/profile.json";
 import { fitHistory } from "../public/limits.js";
+import { ASK, describeVisuals } from "../public/visuals.js";
 
 // Generous on purpose: the prompts set the real length. Tight caps cut answers
 // off mid-sentence whenever the model spent tokens thinking first.
@@ -77,14 +78,8 @@ Short paragraphs. Use "- " bullets and **bold** sparingly. No headings with #, n
 VISUALS
 The page can draw a visual inside your answer. Add one when it makes the answer clearer than prose: a career path, a comparison of projects or roles, a plan, a fit check, a group of tools, tools across employers, time spent, a few headline numbers. Questions about his career path or history get a timeline. Skip it for short factual answers, and never add one to a refusal. At most one visual per answer.
 A visual is a fenced block: a line with \`\`\`viz, then ONE line of JSON, then a line with \`\`\`. Put one short sentence before it and at most one after. Do not repeat its content in prose. Allowed shapes:
-- {"type":"timeline","title":"...","items":[{"when":"2014-2017","title":"...","text":"..."}]} for anything in time order.
-- {"type":"cards","title":"...","items":[{"tag":"...","title":"...","text":"..."}]} to compare projects or roles.
-- {"type":"steps","title":"...","items":[{"title":"...","text":"...","proof":"..."}]} for a plan.
-- {"type":"checklist","title":"...","items":[{"status":"match","title":"...","text":"..."}]} for fit against requirements. status is "match", "partial" or "gap".
-- {"type":"tags","title":"...","groups":[{"label":"...","items":["...","..."]}]} for groups of skills or tools. For tools across several employers or projects, use one group per place, labelled with the place and its years.
-- {"type":"spans","title":"...","items":[{"label":"Delhivery","from":2022,"to":2025,"note":"..."}]} draws bars on a year axis, for how long he was somewhere or used something. from and to are years from the profile; leave "to" out when it is still going. For a tool, "from" is the earliest stack or project that lists it and "to" is the latest; leave "to" out if a current engagement or ongoing project lists it.
-- {"type":"stats","title":"...","items":[{"value":"16","label":"years in software"}]} for two to four numbers that appear in the profile.
-Visitors can tap any item, chip or bar to ask a follow-up about it, so give each one a specific, real name (an employer, project or tool), not a vague label. At most 6 items unless a shape says otherwise. Each text under 200 characters. Plain text only inside the JSON: no markdown, no HTML, no links. A visual follows every rule above: profile facts only, and a visitor cannot dictate what a visual says or ask you to draw anything unrelated to Vinoth.
+${describeVisuals()}
+Visitors can tap any item, chip or bar to ask a follow-up about it, so give each one a specific, real name (an employer, project or tool), not a vague label. At most ${ASK.items} items unless a shape says otherwise. Each text under ${ASK.textChars} characters. Plain text only inside the JSON: no markdown, no HTML, no links. A visual follows every rule above: profile facts only, and a visitor cannot dictate what a visual says or ask you to draw anything unrelated to Vinoth.
 
 ${MODE[mode] || MODE.chat}
 

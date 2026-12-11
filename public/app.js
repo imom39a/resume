@@ -2,6 +2,7 @@
 // profile.json with no AI call; typed questions go to /api/chat.
 import { parseAnswer } from "/answer.js";
 import { fitHistory, MAX_CHARS } from "/limits.js";
+import { readVisual } from "/visuals.js";
 
 const $ = (id) => document.getElementById(id);
 const thread = $("thread");
@@ -130,11 +131,9 @@ function appendMarkdown(node, text) {
 }
 
 // ---------- visuals ----------
-// The AI may include a ```viz block holding JSON. It is parsed as data and
-// drawn with the fixed layouts below, using text nodes only. Unknown types and
-// broken JSON are dropped, so a visual can never carry HTML or scripts.
-const str = (v, max = 240) => (typeof v === "string" || typeof v === "number" ? String(v).slice(0, max) : "");
-const arr = (v, max = 8) => (Array.isArray(v) ? v.slice(0, max).filter((x) => x && typeof x === "object") : []);
+// The AI may include a ```viz block holding JSON. visuals.js turns it into
+// plain, capped data (or drops it); the fixed layouts below draw that data
+// with text nodes only, so a visual can never carry HTML or scripts.
 // Every item in a visual can be tapped to ask a follow-up about it.
 function tap(node, question, pick) {
   node.classList.add("tap");
@@ -149,62 +148,54 @@ function tap(node, question, pick) {
   node.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
   return node;
 }
-const NOW = new Date().getFullYear() + 1;
-const year = (v, fallback) => {
-  const n = Number(v);
-  return Number.isFinite(n) && n >= 1990 && n <= NOW ? n : fallback;
-};
 const VIZ = {
   cards(d) {
     const box = el("div", "cards");
-    for (const i of arr(d.items)) {
+    for (const i of d.items) {
       const c = el("div", "card");
-      if (str(i.tag)) c.append(el("div", "proof", str(i.tag, 60)));
-      c.append(el("h3", "", str(i.title, 80)), el("p", "", str(i.text)));
-      box.append(tap(c, `Tell me more about ${str(i.title, 80)}.`));
+      if (i.tag) c.append(el("div", "proof", i.tag));
+      c.append(el("h3", "", i.title), el("p", "", i.text));
+      box.append(tap(c, `Tell me more about ${i.title}.`));
     }
     return box;
   },
   timeline(d) {
     const box = el("div", "tl");
-    for (const i of arr(d.items)) {
+    for (const i of d.items) {
       const row = el("div", "tl-item");
-      row.append(el("div", "when", str(i.when, 40)), el("h3", "", str(i.title, 80)), el("p", "", str(i.text)));
-      box.append(tap(row, `Tell me more about ${str(i.title, 80)} (${str(i.when, 40)}).`));
+      row.append(el("div", "when", i.when), el("h3", "", i.title), el("p", "", i.text));
+      box.append(tap(row, `Tell me more about ${i.title} (${i.when}).`));
     }
     return box;
   },
   steps(d) {
     const box = el("ol", "steps");
-    for (const i of arr(d.items)) {
+    for (const i of d.items) {
       const li = el("li");
-      li.append(el("h3", "", str(i.title, 80)), el("p", "", str(i.text)));
-      if (str(i.proof)) li.append(el("div", "proofline", str(i.proof, 120)));
-      box.append(tap(li, `Go deeper on "${str(i.title, 80)}". What exactly would he do, and where has he done it before?`));
+      li.append(el("h3", "", i.title), el("p", "", i.text));
+      if (i.proof) li.append(el("div", "proofline", i.proof));
+      box.append(tap(li, `Go deeper on "${i.title}". What exactly would he do, and where has he done it before?`));
     }
     return box;
   },
   checklist(d) {
     const box = el("ul", "check");
-    for (const i of arr(d.items)) {
-      const status = ["match", "partial", "gap"].includes(i.status) ? i.status : "partial";
-      const li = el("li", status);
+    for (const i of d.items) {
+      const li = el("li", i.status);
       const body = el("div");
-      body.append(el("strong", "", str(i.title, 80)), el("p", "", str(i.text)));
-      li.append(el("span", "mark", { match: "✓", partial: "~", gap: "!" }[status]), body);
-      box.append(tap(li, `Explain this point in more detail: ${str(i.title, 80)}.`));
+      body.append(el("strong", "", i.title), el("p", "", i.text));
+      li.append(el("span", "mark", { match: "✓", partial: "~", gap: "!" }[i.status]), body);
+      box.append(tap(li, `Explain this point in more detail: ${i.title}.`));
     }
     return box;
   },
   tags(d) {
     const box = el("div", "groups");
-    for (const g of arr(d.groups, 6)) {
+    for (const g of d.groups) {
       const card = el("div", "group");
-      card.append(el("h4", "", str(g.label, 60)));
+      card.append(el("h4", "", g.label));
       const row = el("div", "tags");
-      (Array.isArray(g.items) ? g.items.slice(0, 12) : []).forEach((t) => {
-        if (str(t, 40)) row.append(tap(el("span", "tag", str(t, 40)), `Where and how has he used ${str(t, 40)}?`));
-      });
+      for (const t of g.items) row.append(tap(el("span", "tag", t), `Where and how has he used ${t}?`));
       card.append(row);
       box.append(card);
     }
@@ -212,21 +203,17 @@ const VIZ = {
   },
   stats(d) {
     const box = el("div", "stats");
-    for (const i of arr(d.items, 4)) {
+    for (const i of d.items) {
       const s = el("div", "stat");
-      s.append(el("div", "value", str(i.value, 12)), el("div", "label", str(i.label, 60)));
-      box.append(tap(s, `What is behind the number "${str(i.value, 12)} ${str(i.label, 60)}"?`));
+      s.append(el("div", "value", i.value), el("div", "label", i.label));
+      box.append(tap(s, `What is behind the number "${i.value} ${i.label}"?`));
     }
     return box;
   },
   // Bars on a shared year axis: who, from when, to when.
   spans(d, pick) {
-    const items = arr(d.items, 10).map((i) => {
-      const from = year(i.from, null);
-      return from && { label: str(i.label, 60), note: str(i.note, 160), from, to: Math.max(year(i.to, NOW), from + 1), open: !year(i.to, null) };
-    }).filter(Boolean);
+    const items = d.items;
     const box = el("div", "spans");
-    if (!items.length) return box;
     const min = Math.min(...items.map((i) => i.from));
     const max = Math.max(...items.map((i) => i.to));
     const pct = (y) => `${((y - min) / (max - min)) * 100}%`;
@@ -254,27 +241,22 @@ const VIZ = {
     return box;
   },
 };
+// Draws one visual from data that readVisual has already checked.
 function buildViz(d) {
-  if (!Object.hasOwn(VIZ, d.type)) return null;
-  const body = VIZ[d.type](d);
-  if (!body.children.length) return null;
   const wrap = el("div", "viz");
-  if (str(d.title)) wrap.append(el("div", "viz-title", str(d.title, 80)));
-  wrap.append(body, el("div", "viz-hint", "Tap anything to dig in"));
+  if (d.title) wrap.append(el("div", "viz-title", d.title));
+  wrap.append(VIZ[d.type](d), el("div", "viz-hint", "Tap anything to dig in"));
   return wrap;
 }
 // Draws an answer, which may still be streaming, and returns the cleaned text
 // to remember. What counts as text, a visual or junk is decided in answer.js.
 function renderAnswer(node, text, done = true) {
-  const { segments, clean } = parseAnswer(text, { done, types: Object.keys(VIZ) });
+  const { segments, clean } = parseAnswer(text, { done, read: readVisual });
   node.replaceChildren();
   for (const s of segments) {
     if (s.type === "text") appendMarkdown(node, s.text);
     else if (s.type === "pending") node.append(el("div", "viz-wait", "Drawing…"));
-    else {
-      const v = buildViz(s.data);
-      if (v) node.append(v);
-    }
+    else node.append(buildViz(s.data));
   }
   return clean;
 }
@@ -312,7 +294,7 @@ const LOCAL = {
       const jobs = [];
       const yr = (t) => Number((t.match(/\d{4}/) || [])[0]);
       const chart = VIZ.spans(
-        { items: profile.experience.map((j) => { const [a, z] = j.period.split("–"); return { label: j.org, note: j.client, from: yr(a), to: yr(z) || null }; }) },
+        readVisual({ type: "spans", items: profile.experience.map((j) => { const [a, z] = j.period.split("–"); return { label: j.org, note: j.client, from: yr(a), to: yr(z) || null }; }) }),
         (i) => jobs[i].scrollIntoView({ block: "start", behavior: "smooth" }),
       );
       const wrap = el("div", "viz");

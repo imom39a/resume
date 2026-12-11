@@ -3,9 +3,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parseAnswer } from "../public/answer.js";
+import { readVisual } from "../public/visuals.js";
 
-const TYPES = ["cards", "timeline", "steps", "checklist", "tags", "stats", "spans"];
-const parse = (text, done = true) => parseAnswer(text, { done, types: TYPES });
+const parse = (text, done = true) => parseAnswer(text, { done, read: readVisual });
 const texts = (r) => r.segments.filter((s) => s.type === "text").map((s) => s.text);
 const kinds = (r) => r.segments.map((s) => s.type);
 const fixture = (name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
