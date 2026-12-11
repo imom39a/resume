@@ -149,8 +149,8 @@ function tap(node, question, pick) {
   node.setAttribute("role", "button");
   const go = () => {
     if (pick) return pick();
-    const slot = node.closest(".story") || node.closest(".has-story")?.querySelector(".story");
-    return slot ? askInto(slot, question) : ask(question, "chat");
+    const slot = slotNear(node);
+    return slot ? slot.ask(question) : ask(question, "chat");
   };
   node.onclick = go;
   node.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
@@ -351,11 +351,9 @@ const LOCAL = {
         } else detail.append(el("p", "", "Listed on his resume as something he knows and practises, without a single project named."));
         const more = el("button", "askmore", `How did he use ${baseSkill(skill)}? →`);
         more.type = "button";
-        const slot = el("div", "story");
-        slot.hidden = true;
-        slot.dataset.topic = baseSkill(skill);
-        more.onclick = () => askInto(slot, `Where and how has he used ${baseSkill(skill)}?`);
-        detail.append(more, slot);
+        const slot = storySlot(baseSkill(skill));
+        more.onclick = () => slot.ask(`Where and how has he used ${baseSkill(skill)}?`);
+        detail.append(more, slot.node);
         detail.scrollIntoView({ block: "nearest", behavior: "smooth" });
       };
       const chip = (skill) => {
@@ -438,61 +436,89 @@ async function ask(text, useMode = mode) {
   await stream(text, bot, useMode, fit);
 }
 
-// Answer inside the card the visitor is looking at.
-async function askInto(slot, text, showQuestion = true, label = text) {
-  if (talk.busy) return nudge();
-  slot.hidden = false;
-  slot.querySelector(".followup")?.remove();
-  // Clear an earlier failed attempt (its question and error), keeping good answers.
-  for (const bad of slot.querySelectorAll(".story-a.error")) {
-    if (bad.previousElementSibling?.classList.contains("story-q")) bad.previousElementSibling.remove();
-    bad.remove();
-  }
-  const q = showQuestion ? slot.appendChild(el("div", "story-q", label)) : slot.parentElement;
-  const a = slot.appendChild(el("div", "story-a"));
-  q.scrollIntoView({ block: "start", behavior: "smooth" });
-  const ok = await stream(text, a, "chat");
-  if (slot.querySelector(".story-a:not(.error)")) {
-    // Reply to this story from the main input. Selected text is quoted.
-    const f = el("button", "followup", "↩ Follow up");
-    f.type = "button";
-    f.title = "Select some text first to quote it";
-    f.onmousedown = (e) => e.preventDefault(); // keep the selection
-    f.onclick = () => {
-      const sel = getSelection();
-      const picked = sel && !sel.isCollapsed && slot.contains(sel.anchorNode);
-      setReply(slot, picked ? sel.toString().trim().replace(/\s+/g, " ").slice(0, 200) : "");
-    };
-    slot.append(f);
-  }
-  return ok;
+// ---------- stories ----------
+// A Story slot is the place inside a card where Wingman's answers about that
+// card appear. Whoever builds a card makes one, puts `slot.node` in the card,
+// and needs to know nothing about what is inside it:
+//
+//   slot.ask(question, { label, showQuestion })  asks Wingman here; resolves true on an answer
+//   slot.followUp(text, quote)                   a visitor's follow-up, typed in the main input
+//   slot.standIn(content)                        shows `content` in place of a missing answer
+//   slot.answered                                true once it holds a good answer
+//   slot.topic                                   what the story is about, for the reply bar
+const slots = new WeakMap();
+// The story a tapped item belongs to: the one it sits in, or its card's own.
+const slotNear = (node) => slots.get(node.closest(".story") || node.closest(".has-story")?.querySelector(".story"));
+function storySlot(topic) {
+  const node = el("div", "story");
+  node.hidden = true;
+  const slot = {
+    node,
+    topic,
+    get answered() { return !!node.querySelector(".story-a:not(.error)"); },
+    async ask(text, { label = text, showQuestion = true } = {}) {
+      if (talk.busy) return nudge();
+      node.hidden = false;
+      node.querySelector(".followup")?.remove();
+      // Clear an earlier failed attempt (its question and error), keeping good answers.
+      for (const bad of node.querySelectorAll(".story-a.error")) {
+        if (bad.previousElementSibling?.classList.contains("story-q")) bad.previousElementSibling.remove();
+        bad.remove();
+      }
+      const q = showQuestion ? node.appendChild(el("div", "story-q", label)) : node.parentElement;
+      const a = node.appendChild(el("div", "story-a"));
+      q.scrollIntoView({ block: "start", behavior: "smooth" });
+      const ok = await stream(text, a, "chat");
+      if (slot.answered) node.append(followUpButton(slot));
+      return ok;
+    },
+    followUp(text, quote) {
+      return slot.ask(`${quote ? `About this part of your answer: "${quote}"\n` : ""}Follow-up on ${topic}: ${text}`, { label: text });
+    },
+    standIn(content) {
+      const stand = el("div", "story-a");
+      stand.append(content);
+      node.replaceChildren(stand);
+    },
+  };
+  slots.set(node, slot);
+  return slot;
 }
-// "Get the story" button plus the slot its answer opens in. A second tap hides it.
+// Starts a reply to this story in the main input. Selected text is quoted.
+function followUpButton(slot) {
+  const f = el("button", "followup", "↩ Follow up");
+  f.type = "button";
+  f.title = "Select some text first to quote it";
+  f.onmousedown = (e) => e.preventDefault(); // keep the selection
+  f.onclick = () => {
+    const sel = getSelection();
+    const picked = sel && !sel.isCollapsed && slot.node.contains(sel.anchorNode);
+    setReply(slot, picked ? sel.toString().trim().replace(/\s+/g, " ").slice(0, 200) : "");
+  };
+  return f;
+}
+// "Get the story" button plus the slot its answer opens in. A second tap hides
+// it. If Wingman cannot answer, `fallback()` supplies something to show instead.
 function storyButton(label, question, fallback, topic) {
   const wrap = el("div", "storybox");
   const b = el("button", "askmore", label);
   b.type = "button";
-  const slot = el("div", "story");
-  slot.hidden = true;
-  slot.dataset.topic = topic;
+  const slot = storySlot(topic);
   const sync = () => {
-    if (slot.hidden && replyTo?.slot === slot) setReply(null);
-    b.textContent = slot.hidden ? label : "Hide the story";
-    wrap.closest(".card")?.classList.toggle("open", !slot.hidden);
+    if (slot.node.hidden && replyTo?.slot === slot) setReply(null);
+    b.textContent = slot.node.hidden ? label : "Hide the story";
+    wrap.closest(".card")?.classList.toggle("open", !slot.node.hidden);
   };
   b.onclick = () => {
-    if (!slot.querySelector(".story-a:not(.error)")) {
+    if (slot.answered) slot.node.hidden = !slot.node.hidden;
+    else {
       if (talk.busy) return nudge();
-      slot.replaceChildren();
-      askInto(slot, question, false)?.then((ok) => { if (ok || !fallback) return;
-        const stand = el("div", "story-a");
-        stand.append(fallback());
-        slot.replaceChildren(stand);
-      });
-    } else slot.hidden = !slot.hidden;
+      slot.node.replaceChildren();
+      slot.ask(question, { showQuestion: false }).then((ok) => { if (!ok && fallback) slot.standIn(fallback()); });
+    }
     sync();
   };
-  wrap.append(b, slot);
+  wrap.append(b, slot.node);
   return wrap;
 }
 
@@ -511,7 +537,7 @@ function setReply(slot, quote = "") {
   x.type = "button";
   x.setAttribute("aria-label", "Cancel follow-up");
   x.onclick = () => setReply(null);
-  head.append(el("span", "", "↩ Following up on"), el("strong", "", slot.dataset.topic || "this story"), x);
+  head.append(el("span", "", "↩ Following up on"), el("strong", "", slot.topic || "this story"), x);
   box.append(head);
   if (quote) box.append(el("div", "quote-text", `“${quote}”`));
   input.placeholder = "Ask a follow-up…";
@@ -554,10 +580,7 @@ form.addEventListener("submit", (e) => {
   if (replyTo) {
     const { slot, quote } = replyTo;
     setReply(null);
-    if (slot.isConnected) {
-      const sent = `${quote ? `About this part of your answer: "${quote}"\n` : ""}Follow-up on ${slot.dataset.topic}: ${text}`;
-      return void askInto(slot, sent, true, text);
-    }
+    if (slot.node.isConnected) return void slot.followUp(text, quote);
   }
   const used = mode;
   if (MODES[used]) setMode("chat");

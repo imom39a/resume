@@ -42,6 +42,14 @@ _Avoid_: Project (on its own, when an engagement could be meant)
 The main conversation between a visitor and Wingman, newest at the bottom.
 _Avoid_: Chat log, feed
 
+**Conversation**:
+Everything a visitor and Wingman have said to each other, in the thread and in stories, as Wingman remembers it.
+_Avoid_: History, session, context
+
+**Pin**:
+A job post or problem that stays in the conversation however long it gets.
+_Avoid_: Sticky message, summary
+
 **Answer**:
 One reply from Wingman, made of text and visuals.
 _Avoid_: Response, message, completion
@@ -61,6 +69,10 @@ _Avoid_: Artifact, glitch, hallucination
 **Story**:
 An answer shown inside the card it is about, rather than in the thread.
 _Avoid_: Inline answer, detail, drill-down
+
+**Story slot**:
+The place inside a card where its story and follow-ups appear.
+_Avoid_: Panel, drawer, inline thread
 
 **Follow-up**:
 A visitor's question about a story, typed in the main input and answered inside that story.
